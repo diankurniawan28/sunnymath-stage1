@@ -1,0 +1,17 @@
+{
+  "name": "SunnyMath — Cambridge Stage 1 Math",
+  "short_name": "SunnyMath",
+  "description": "Bilingual (EN/ID) Cambridge Primary Stage 1 Mathematics learning app for Grade 1 kids.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFF9EE",
+  "theme_color": "#FF9F1C",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23FFF9EE'/%3E%3Ccircle cx='96' cy='96' r='68' fill='%23FFB703'/%3E%3Ccircle cx='96' cy='96' r='50' fill='%23FFD166'/%3E%3Ccircle cx='76' cy='86' r='8' fill='%232B2D42'/%3E%3Ccircle cx='116' cy='86' r='8' fill='%232B2D42'/%3E%3Cpath d='M72 114 Q96 134 120 114' fill='none' stroke='%232B2D42' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

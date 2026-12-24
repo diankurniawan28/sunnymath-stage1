@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FF9F1C" />
+  <meta name="description" content="Bilingual Cambridge Primary Stage 1 Mathematics learning web app for Grade 1 kids (English & Bahasa Indonesia)." />
+  <title>SunnyMath — Cambridge Stage 1 Math (EN/ID)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FFB703'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23FFD166'/%3E%3Ccircle cx='24' cy='28' r='3.5' fill='%232B2D42'/%3E%3Ccircle cx='40' cy='28' r='3.5' fill='%232B2D42'/%3E%3Cpath d='M23 39 Q32 47 41 39' fill='none' stroke='%232B2D42' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="confetti-layer" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar" id="topbar">
+      <button class="brand-btn" id="btn-home" aria-label="Home">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28">
+            <circle cx="20" cy="20" r="12" fill="#FFF3B0"/>
+            <circle cx="16" cy="18" r="2" fill="#263042"/>
+            <circle cx="24" cy="18" r="2" fill="#263042"/>
+            <path d="M15 23.5 Q20 27.5 25 23.5" fill="none" stroke="#263042" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>SunnyMath</strong>
+          <small>Stage 1 • Kelas 1</small>
+        </span>
+      </button>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language mode">
+          <button class="lang-pill" data-lang="both" title="Bilingual English + Bahasa Indonesia">EN/ID</button>
+          <button class="lang-pill" data-lang="en" title="English Only">EN</button>
+          <button class="lang-pill" data-lang="id" title="Bahasa Indonesia">ID</button>
+        </div>
+
+        <button class="icon-btn" id="btn-sound" aria-label="Toggle sound" title="Sound / Suara">
+          🔊
+        </button>
+
+        <div class="stat-badge star-badge" title="Total Stars / Total Bintang">
+          <span aria-hidden="true">⭐</span>
+          <span id="header-stars">0</span>
+        </div>
+
+        <div class="stat-badge streak-badge" title="Daily Streak / Hari Beruntun">
+          <span aria-hidden="true">🔥</span>
+          <span id="header-streak">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="app-main" class="app-main" tabindex="-1"></main>
+
+    <!-- Bottom Navigation (visible on primary views) -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-view="home">
+        <span class="nav-icon" aria-hidden="true">🗺️</span>
+        <span class="nav-label" data-nav="map">Worlds</span>
+      </button>
+      <button class="nav-item" data-view="stickers">
+        <span class="nav-icon" aria-hidden="true">🏆</span>
+        <span class="nav-label" data-nav="stickers">Stickers</span>
+      </button>
+      <button class="nav-item" data-view="parent">
+        <span class="nav-icon" aria-hidden="true">👨‍👩‍👧</span>
+        <span class="nav-label" data-nav="parent">Parents</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
