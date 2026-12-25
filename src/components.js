@@ -354,3 +354,119 @@ export function renderPlantSvg(highlight = 'none') {
     <text x="150" y="168" font-family="Nunito,sans-serif" font-size="11" font-weight="800" fill="${hl('root')}">${highlight === 'root' ? '?' : 'Root'}</text>
   </svg>`;
 }
+
+// ---------- Living Buddy SVG Companion with Moods & Unlockable Accessories ----------
+
+function accessorySvg(acc) {
+  switch (acc) {
+    case 'scarf':
+      return `<path d="M25,77 Q50,89 75,77 L75,86 Q50,97 25,86 Z" fill="#FF6B6B" stroke="#C93B3B" stroke-width="2.2"/>
+              <rect x="61" y="81" width="11" height="16" rx="4" fill="#FF6B6B" stroke="#C93B3B" stroke-width="2"/>
+              <line x1="61" y1="88" x2="72" y2="88" stroke="#FFD166" stroke-width="2.5"/>`;
+    case 'glasses':
+      return `<rect x="26" y="42" width="21" height="14" rx="6" fill="#263042" opacity="0.86" stroke="#FFB703" stroke-width="2.5"/>
+              <rect x="53" y="42" width="21" height="14" rx="6" fill="#263042" opacity="0.86" stroke="#FFB703" stroke-width="2.5"/>
+              <line x1="47" y1="48" x2="53" y2="48" stroke="#FFB703" stroke-width="3"/>
+              <line x1="30" y1="45" x2="36" y2="45" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+              <line x1="57" y1="45" x2="63" y2="45" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7"/>`;
+    case 'gradcap':
+      return `<polygon points="50,6 82,19 50,31 18,19" fill="#2B3448" stroke="#182030" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="33" y="23" width="34" height="8" rx="3" fill="#2B3448"/>
+              <path d="M76,21 L76,34" stroke="#FFB703" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="76" cy="36" r="3.5" fill="#FFB703"/>`;
+    case 'partyhat':
+      return `<polygon points="50,4 30,30 70,30" fill="#9B5DE5" stroke="#682FB0" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="43" cy="22" r="3" fill="#FFD166"/>
+              <circle cx="57" cy="23" r="3" fill="#2EC4B6"/>
+              <circle cx="50" cy="4" r="4.5" fill="#FF7597"/>`;
+    case 'crown':
+      return `<polygon points="27,29 31,11 42,21 50,7 58,21 69,11 73,29" fill="#FFC83D" stroke="#C98A00" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="50" cy="21" r="3.5" fill="#FF6B6B"/>
+              <circle cx="38" cy="23" r="2.2" fill="#4D96FF"/>
+              <circle cx="62" cy="23" r="2.2" fill="#4CC36D"/>`;
+    default:
+      return '';
+  }
+}
+
+export function renderBuddySvg(avatar = '🦉', mood = 'happy', accessory = 'none') {
+  const sparkles =
+    mood === 'cheer'
+      ? `<text x="3" y="22" font-size="14">✨</text><text x="82" y="22" font-size="14">⭐</text>`
+      : mood === 'think'
+      ? `<circle cx="84" cy="18" r="5" fill="#EAF3FF" stroke="#4D96FF" stroke-width="2"/><circle cx="77" cy="26" r="2.8" fill="#EAF3FF" stroke="#4D96FF" stroke-width="1.5"/>`
+      : '';
+
+  const eyeShift = mood === 'think' ? 1.8 : 0;
+  const eyes =
+    mood === 'cheer'
+      ? `<path d="M33,49 Q38,43 43,49" fill="none" stroke="#263042" stroke-width="3.6" stroke-linecap="round"/>
+         <path d="M57,49 Q62,43 67,49" fill="none" stroke="#263042" stroke-width="3.6" stroke-linecap="round"/>`
+      : `<circle cx="${38 + eyeShift}" cy="49" r="4.5" fill="#263042"/>
+         <circle cx="${62 + eyeShift}" cy="49" r="4.5" fill="#263042"/>
+         <circle cx="${39.5 + eyeShift}" cy="47.2" r="1.5" fill="#FFFFFF"/>
+         <circle cx="${63.5 + eyeShift}" cy="47.2" r="1.5" fill="#FFFFFF"/>`;
+
+  const mouth =
+    mood === 'cheer'
+      ? `<path d="M40,62 Q50,74 60,62 Z" fill="#D94848"/>`
+      : mood === 'think'
+      ? `<path d="M43,65 Q50,62 57,66" fill="none" stroke="#263042" stroke-width="3" stroke-linecap="round"/>`
+      : `<path d="M41,61 Q50,69 59,61" fill="none" stroke="#263042" stroke-width="3" stroke-linecap="round"/>`;
+
+  let base = '';
+  if (avatar === '🐼') {
+    base = `
+      <circle cx="28" cy="30" r="11" fill="#263042"/>
+      <circle cx="72" cy="30" r="11" fill="#263042"/>
+      <circle cx="50" cy="54" r="32" fill="#FFFFFF" stroke="#263042" stroke-width="3.5"/>
+      <ellipse cx="37" cy="50" rx="9" ry="10" fill="#263042" opacity="0.16"/>
+      <ellipse cx="63" cy="50" rx="9" ry="10" fill="#263042" opacity="0.16"/>
+      <circle cx="30" cy="60" r="4.5" fill="#FF8FA3" opacity="0.55"/>
+      <circle cx="70" cy="60" r="4.5" fill="#FF8FA3" opacity="0.55"/>
+      ${eyes}
+      <ellipse cx="50" cy="56" rx="4.5" ry="3.2" fill="#263042"/>
+      ${mouth}`;
+  } else if (avatar === '🦊') {
+    base = `
+      <polygon points="22,42 28,16 44,34" fill="#F4843F" stroke="#B84B14" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="78,42 72,16 56,34" fill="#F4843F" stroke="#B84B14" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="27,37 30,22 39,33" fill="#FFF1DC"/>
+      <polygon points="73,37 70,22 61,33" fill="#FFF1DC"/>
+      <ellipse cx="50" cy="55" rx="33" ry="29" fill="#F4843F" stroke="#B84B14" stroke-width="3.2"/>
+      <path d="M22,56 Q34,54 50,74 Q66,54 78,56 Q72,82 50,84 Q28,82 22,56 Z" fill="#FFF5E4"/>
+      ${eyes}
+      <polygon points="46,56 54,56 50,61" fill="#263042"/>
+      ${mouth}`;
+  } else if (avatar === '🐰') {
+    base = `
+      <ellipse cx="36" cy="24" rx="9" ry="18" transform="rotate(-10 36 24)" fill="#FFFFFF" stroke="#D9C8C0" stroke-width="3"/>
+      <ellipse cx="64" cy="24" rx="9" ry="18" transform="rotate(10 64 24)" fill="#FFFFFF" stroke="#D9C8C0" stroke-width="3"/>
+      <ellipse cx="36" cy="25" rx="4.5" ry="11" transform="rotate(-10 36 25)" fill="#FFC2D1"/>
+      <ellipse cx="64" cy="25" rx="4.5" ry="11" transform="rotate(10 64 25)" fill="#FFC2D1"/>
+      <circle cx="50" cy="56" r="31" fill="#FFFFFF" stroke="#D9C8C0" stroke-width="3.2"/>
+      <circle cx="31" cy="59" r="5" fill="#FF8FA3" opacity="0.55"/>
+      <circle cx="69" cy="59" r="5" fill="#FF8FA3" opacity="0.55"/>
+      ${eyes}
+      <circle cx="50" cy="56" r="3.2" fill="#FF7597"/>
+      ${mouth}`;
+  } else {
+    // Default: Ollie the Owl
+    base = `
+      <polygon points="28,36 26,20 40,30" fill="#8C5A3C" stroke="#5A3722" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="72,36 74,20 60,30" fill="#8C5A3C" stroke="#5A3722" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="50" cy="55" r="31" fill="#A06B47" stroke="#5A3722" stroke-width="3.2"/>
+      <ellipse cx="50" cy="64" rx="22" ry="19" fill="#FFF1DC"/>
+      <circle cx="38" cy="49" r="11" fill="#FFFFFF" stroke="#7D4E32" stroke-width="2"/>
+      <circle cx="62" cy="49" r="11" fill="#FFFFFF" stroke="#7D4E32" stroke-width="2"/>
+      ${eyes}
+      <polygon points="45,56 55,56 50,65" fill="#FFB703" stroke="#C98A00" stroke-width="1.8" stroke-linejoin="round"/>`;
+  }
+
+  return `
+  <svg viewBox="0 0 100 100" class="hero-mascot" role="img" aria-label="Learning buddy">
+    ${sparkles}
+    ${base}
+    ${accessorySvg(accessory)}
+  </svg>`;
+}

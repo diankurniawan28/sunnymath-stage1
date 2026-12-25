@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sunnymath-stage1-v3';
+const CACHE_NAME = 'sunnymath-stage1-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './manifest.json',
   './src/app.js',
   './src/audio.js',
+  './src/buddies.js',
   './src/components.js',
   './src/curriculum.js',
   './src/english.js',

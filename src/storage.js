@@ -137,7 +137,7 @@ function yesterdayStr() {
 export function defaultState() {
   return {
     onboarded: false,
-    profile: { name: '', avatar: '🦉' },
+    profile: { name: '', avatar: '🦉', accessory: 'none' },
     settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: true },
     streak: 0,
     lastActiveDate: null,

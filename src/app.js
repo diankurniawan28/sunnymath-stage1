@@ -10,7 +10,8 @@ import {
   speak,
   stopSpeaking
 } from './audio.js';
-import { mascotSvg, renderAnalogClock } from './components.js';
+import { mascotSvg, renderAnalogClock, renderBuddySvg } from './components.js';
+import { ACCESSORIES, BUDDIES, formatBuddyLine, formatBuddyLineId, getBuddy, isAccessoryUnlocked } from './buddies.js';
 import { UNITS as MATH_UNITS } from './curriculum.js';
 import { ENGLISH_UNITS } from './english.js';
 import { SCIENCE_UNITS } from './science.js';
@@ -36,12 +37,7 @@ function generateMixedDaily() {
   ];
 }
 
-const AVATARS = [
-  { emoji: '🦉', label: 'Owl' },
-  { emoji: '🐼', label: 'Panda' },
-  { emoji: '🦊', label: 'Fox' },
-  { emoji: '🐰', label: 'Bunny' }
-];
+const AVATARS = BUDDIES.map((b) => ({ emoji: b.id, label: b.name, kindEn: b.kindEn, kindId: b.kindId }));
 
 let state = loadState();
 // Apply saved voice preferences immediately
@@ -96,26 +92,28 @@ function timeGreeting(mode = 'both') {
 }
 
 function getBuddyPhrases() {
+  const b = getBuddy(state.profile.avatar);
   const n = getChildName();
-  const enCall = n || 'friend';
-  const idCall = n || 'teman kecil';
-  return [
-    { en: `Hi ${enCall}! Ready to learn something fun?`, id: `Hai ${idCall}! Siap belajar hal seru hari ini?` },
-    { en: `You are doing amazing, ${enCall}! Let's win a star!`, id: `Kamu hebat sekali, ${idCall}! Yuk kumpulkan bintang!` },
-    { en: `Take it slow and enjoy, ${enCall}. I am right here!`, id: `Pelan-pelan saja ya, ${idCall}. Sunny selalu menemanimu!` },
-    { en: `High five, ${enCall}! Pick a world to play!`, id: `Tos dulu, ${idCall}! Pilih dunia belajar yang kamu suka!` }
-  ];
+  return b.greetings.map((g) => ({
+    en: formatBuddyLine(g.en, n),
+    id: formatBuddyLineId(g.id, n)
+  }));
+}
+
+function activeBuddySvg(mood = 'happy') {
+  return renderBuddySvg(state.profile.avatar || '🦉', mood, state.profile.accessory || 'none');
 }
 
 function speakGreet(modeOverride = null) {
   const mode = modeOverride || state.settings.lang;
+  const b = getBuddy(state.profile.avatar);
   const g = timeGreeting(mode);
   const phrase = getBuddyPhrases()[buddyLineIdx % getBuddyPhrases().length];
   playSfx('greet', state.settings.sound);
   if (mode === 'en') {
-    speak(`${g.en} ${phrase.en}`, 'en', state.settings.sound);
+    speak(`${g.en} ${phrase.en}`, 'en', state.settings.sound, { pitch: b.pitch });
   } else {
-    speak(`${g.id} ${phrase.id}`, 'id', state.settings.sound);
+    speak(`${g.id} ${phrase.id}`, 'id', state.settings.sound, { pitch: b.pitch });
   }
 }
 
@@ -200,7 +198,7 @@ function renderWelcome() {
   const hasMic = canListen();
   $main.innerHTML = `
     <section class="welcome-card">
-      <div class="float" style="width:96px;height:96px;margin:0 auto;">${mascotSvg('cheer')}</div>
+      <div class="float" style="width:96px;height:96px;margin:0 auto;">${activeBuddySvg('cheer')}</div>
       <h1 class="welcome-title">Welcome to SunnyMath!</h1>
       <p class="welcome-sub">Cambridge Primary Stage 1 • Math, English & Science (EN / ID)</p>
 
@@ -211,7 +209,7 @@ function renderWelcome() {
         ${AVATARS.map(
           (a) => `
           <button type="button" class="avatar-option ${state.profile.avatar === a.emoji ? 'selected' : ''}" data-avatar="${a.emoji}">
-            ${a.emoji}
+            ${renderBuddySvg(a.emoji, state.profile.avatar === a.emoji ? 'cheer' : 'happy', 'none')}
             <span>${a.label}</span>
           </button>`
         ).join('')}
@@ -326,11 +324,11 @@ function renderHome() {
   $main.innerHTML = `
     <section class="hero-banner">
       <div class="hero-left">
-        <button type="button" class="mascot-btn float" id="btn-mascot-greet" aria-label="Tap Sunny to greet" title="Tap Sunny / Sentuh Sunny">
-          ${mascotSvg('happy')}
+        <button type="button" class="mascot-btn float" id="btn-mascot-greet" aria-label="Tap your buddy to greet" title="Tap ${escapeHtml(getBuddy(state.profile.avatar).name)}!">
+          ${activeBuddySvg('happy')}
         </button>
         <div class="hero-copy">
-          <h1>${state.profile.avatar} ${escapeHtml(mode === 'id' ? g.id : g.en)}</h1>
+          <h1>${escapeHtml(mode === 'id' ? g.id : g.en)}</h1>
           <button type="button" class="speech-bubble" id="btn-bubble-greet">
             <span>💬 ${escapeHtml(mode === 'en' ? phrase.en : mode === 'id' ? phrase.id : phrase.id)}</span>
             <span aria-hidden="true">🔊</span>
@@ -406,9 +404,9 @@ function renderHome() {
       bubble.classList.add('pop');
     }
     if (mascotEl) {
-      mascotEl.innerHTML = mascotSvg('cheer');
+      mascotEl.innerHTML = activeBuddySvg('cheer');
       setTimeout(() => {
-        if (mascotEl) mascotEl.innerHTML = mascotSvg('happy');
+        if (mascotEl) mascotEl.innerHTML = activeBuddySvg('happy');
       }, 1500);
     }
     speakGreet();
@@ -629,9 +627,9 @@ function renderQuiz() {
 
     <section class="play-card">
       <div class="quiz-buddy-row">
-        <div id="quiz-mascot">${mascotSvg('think')}</div>
+        <div id="quiz-mascot">${activeBuddySvg('think')}</div>
         <div class="buddy-chip" id="quiz-buddy-msg">
-          ${nm ? (mode === 'en' ? `You've got this, ${escapeHtml(nm)}! Listen & tap!` : `Semangat, ${escapeHtml(nm)}! Dengar dan pilih ya!`) : t('Take your time! Tap speaker to listen.', 'Pelan-pelan ya! Tekan speaker untuk mendengar.', mode)}
+          ${escapeHtml(getBuddy(state.profile.avatar).name)}: ${nm ? (mode === 'en' ? `You've got this, ${nm}! Listen & tap!` : `Semangat, ${nm}! Dengar dan pilih ya!`) : t('Take your time! Tap speaker to listen.', 'Pelan-pelan ya! Tekan speaker untuk mendengar.', mode)}
         </div>
       </div>
 
@@ -726,7 +724,7 @@ function renderQuiz() {
 
         const qMascot = document.getElementById('quiz-mascot');
         const qBuddy = document.getElementById('quiz-buddy-msg');
-        if (qMascot) qMascot.innerHTML = mascotSvg('cheer');
+        if (qMascot) qMascot.innerHTML = activeBuddySvg('cheer');
 
         const isCombo = quiz.combo >= 3;
         if (isCombo) {
@@ -737,22 +735,19 @@ function renderQuiz() {
         }
 
         const nm = getChildName();
-        const basePraise = UI.quiz.correctMsgs[Math.floor(Math.random() * UI.quiz.correctMsgs.length)];
+        const buddy = getBuddy(state.profile.avatar);
+        const bPraise = buddy.praise[Math.floor(Math.random() * buddy.praise.length)];
         const praiseEn = isCombo
           ? `Woohoo! ${quiz.combo} in a row${nm ? `, ${nm}` : ''}!`
-          : nm
-          ? `${basePraise.en.replace(/[!⭐🌟]+$/g, '')}, ${nm}!`
-          : basePraise.en;
+          : formatBuddyLine(bPraise.en, nm);
         const praiseId = isCombo
           ? `Wih! ${quiz.combo} berturut-turut${nm ? `, ${nm}` : ''}!`
-          : nm
-          ? `${basePraise.id.replace(/[!⭐🌟]+$/g, '')}, ${nm}!`
-          : basePraise.id;
+          : formatBuddyLineId(bPraise.id, nm);
 
         if (qBuddy) {
           qBuddy.textContent = mode === 'en' ? praiseEn : praiseId;
         }
-        speak(mode === 'en' ? praiseEn : praiseId, mode === 'en' ? 'en' : 'id', state.settings.sound);
+        speak(mode === 'en' ? praiseEn : praiseId, mode === 'en' ? 'en' : 'id', state.settings.sound, { pitch: buddy.pitch });
 
         const isLast = quiz.index >= quiz.questions.length - 1;
         document.getElementById('feedback-slot').innerHTML = `
@@ -771,11 +766,12 @@ function renderQuiz() {
         playSfx('wrong', state.settings.sound);
 
         const nm = getChildName();
-        const tryEn = nm ? `Almost, ${nm}! Try one more time!` : UI.quiz.tryAgain.en;
-        const tryId = nm ? `Hampir benar, ${nm}! Coba lagi yuk!` : UI.quiz.tryAgain.id;
+        const buddy = getBuddy(state.profile.avatar);
+        const tryEn = formatBuddyLine(buddy.tryAgain[0].en, nm);
+        const tryId = formatBuddyLineId(buddy.tryAgain[0].id, nm);
         const qBuddy = document.getElementById('quiz-buddy-msg');
         if (qBuddy) qBuddy.textContent = mode === 'en' ? tryEn : tryId;
-        speak(mode === 'en' ? tryEn : tryId, mode === 'en' ? 'en' : 'id', state.settings.sound);
+        speak(mode === 'en' ? tryEn : tryId, mode === 'en' ? 'en' : 'id', state.settings.sound, { pitch: buddy.pitch });
 
         quiz.hintShown = true;
         document.getElementById('hint-slot').innerHTML = `
@@ -839,7 +835,7 @@ function renderResult() {
 
   $main.innerHTML = `
     <section class="result-card">
-      <div class="float" style="width:96px;height:96px;margin:0 auto;">${mascotSvg('cheer')}</div>
+      <div class="float" style="width:96px;height:96px;margin:0 auto;">${activeBuddySvg('cheer')}</div>
       <h1 style="font-family:var(--font-display);font-size:1.9rem;margin:8px 0 4px;">
         ${r.earnedStars === 3 ? t('Superstar! 🎉', 'Luar Biasa! 🎉', mode) : r.earnedStars === 2 ? t('Great Work! 👏', 'Kerja Bagus! 👏', mode) : t('Nice Try! 💪', 'Usaha Hebat! 💪', mode)}
       </h1>
@@ -870,7 +866,36 @@ function renderResult() {
 
 function renderStickers() {
   const mode = state.settings.lang;
+  const buddy = getBuddy(state.profile.avatar);
+  const curAcc = state.profile.accessory || 'none';
+  const nm = getChildName();
+
   $main.innerHTML = `
+    <section class="wardrobe-card">
+      <div class="wardrobe-top">
+        <div id="wardrobe-buddy" class="float">${activeBuddySvg('cheer')}</div>
+        <div style="flex:1;min-width:190px;">
+          <h2 style="font-family:var(--font-display);margin:0 0 4px;">${buddy.name} — ${mode === 'id' ? buddy.kindId : buddy.kindEn}</h2>
+          <p style="margin:0;font-weight:700;color:#6B4D09;font-size:0.9rem;">
+            ${t('Collect stars to dress up your buddy!', 'Kumpulkan bintang untuk mendandani teman belajarmu!', mode)}
+          </p>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-switch-buddy">🔄 ${t('Change Buddy', 'Ganti Buddy', mode)}</button>
+      </div>
+      <div class="wardrobe-grid">
+        ${ACCESSORIES.map((acc) => {
+          const unlocked = isAccessoryUnlocked(acc.id, state.totalStars);
+          const active = curAcc === acc.id;
+          return `
+            <button type="button" class="acc-btn ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-acc="${acc.id}" ${unlocked ? '' : 'disabled'}>
+              <span class="acc-emoji">${unlocked ? acc.emoji : '🔒'}</span>
+              <span>${mode === 'id' ? acc.idName : acc.en}</span>
+              <small>${unlocked ? (active ? t('On', 'Dipakai', mode) : t('Tap', 'Pakai', mode)) : `⭐ ${acc.starsReq}`}</small>
+            </button>`;
+        }).join('')}
+      </div>
+    </section>
+
     <div class="section-head">
       <h2>🏆 ${t('Sticker Book', 'Buku Stiker', mode)}</h2>
       <span class="curriculum-chip">${state.badges.length} / ${BADGES.length}</span>
@@ -888,6 +913,39 @@ function renderStickers() {
       }).join('')}
     </section>
   `;
+
+  document.getElementById('btn-switch-buddy')?.addEventListener('click', () => {
+    const idx = BUDDIES.findIndex((b) => b.id === state.profile.avatar);
+    const next = BUDDIES[(idx + 1) % BUDDIES.length];
+    state.profile.avatar = next.id;
+    saveState(state);
+    playSfx('greet', state.settings.sound);
+    speak(
+      mode === 'en' ? `Hi ${nm || 'friend'}! I am ${next.name}!` : `Hai ${nm || 'teman kecil'}! Aku ${next.name}!`,
+      mode === 'en' ? 'en' : 'id',
+      state.settings.sound,
+      { pitch: next.pitch }
+    );
+    renderStickers();
+  });
+
+  $main.querySelectorAll('[data-acc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const accId = btn.dataset.acc;
+      if (!isAccessoryUnlocked(accId, state.totalStars)) return;
+      state.profile.accessory = accId;
+      saveState(state);
+      playSfx('combo', state.settings.sound);
+      launchConfetti(18);
+      speak(
+        mode === 'en' ? formatBuddyLine(buddy.dressMsg.en, nm) : formatBuddyLineId(buddy.dressMsg.id, nm),
+        mode === 'en' ? 'en' : 'id',
+        state.settings.sound,
+        { pitch: buddy.pitch }
+      );
+      renderStickers();
+    });
+  });
 }
 
 function renderParent() {

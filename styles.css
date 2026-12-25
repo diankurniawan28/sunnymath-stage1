@@ -2050,3 +2050,75 @@ button:focus-visible, input:focus-visible {
   transform: scale(1.06);
   filter: drop-shadow(0 0 8px rgba(255, 183, 3, 0.7));
 }
+
+/* ---------- Buddy Wardrobe (Unlockable Accessories) ---------- */
+
+.wardrobe-card {
+  background: linear-gradient(135deg, #FFF6D6 0%, #FFEFC8 100%);
+  border: 3px solid #F7CE68;
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  margin-bottom: 20px;
+  box-shadow: 0 5px 0 #EBB542;
+}
+
+.wardrobe-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.wardrobe-top .hero-mascot {
+  width: 92px;
+  height: 92px;
+}
+
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .wardrobe-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.acc-btn {
+  background: #FFFFFF;
+  border: 2.5px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--border);
+  transition: transform 0.12s, border-color 0.14s, background 0.14s;
+}
+
+.acc-btn .acc-emoji { font-size: 1.55rem; line-height: 1.1; }
+.acc-btn small { font-family: var(--font-body); font-size: 0.68rem; font-weight: 800; color: var(--ink-muted); }
+.acc-btn.active {
+  background: #E2FAEA;
+  border-color: var(--leaf);
+  box-shadow: 0 3px 0 var(--leaf-dark);
+}
+.acc-btn.locked {
+  opacity: 0.55;
+  background: #F4EFE4;
+  cursor: not-allowed;
+}
+
+.avatar-option .hero-mascot {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto;
+}
