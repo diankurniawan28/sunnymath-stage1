@@ -1,6 +1,11 @@
-// Lightweight Web Audio API sound effects + Web Speech API TTS (EN & ID)
+// Warm, kid-friendly Web Audio API sound effects (marimba/xylophone)
+// + Smart neural-first Web Speech API TTS (EN & ID)
+// + Optional SpeechRecognition helper for "Say Your Name!"
 
 let audioCtx = null;
+let cachedVoices = [];
+let selectedVoiceNames = { en: '', id: '' }; // optional user override from Voice Picker
+let speechRatePref = 0.96; // 0.85 slow | 0.96 normal | 1.05 lively
 
 function getCtx() {
   if (!audioCtx) {
@@ -13,62 +18,231 @@ function getCtx() {
   return audioCtx;
 }
 
-function playTone(freq, startOffset, duration, type = 'sine', gainPeak = 0.14) {
+// Soft marimba / xylophone harmonic note
+function playMarimba(freq, startOffset, duration = 0.22, gainPeak = 0.14) {
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime + startOffset;
-  const osc = ctx.createOscillator();
+
+  // Fundamental (warm sine) + subtle 2nd harmonic (wooden sparkle)
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
+  const gain2 = ctx.createGain();
+
+  osc1.type = 'sine';
+  osc1.frequency.setValueAtTime(freq, now);
+  osc2.type = 'triangle';
+  osc2.frequency.setValueAtTime(freq * 2, now);
+
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+  gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  osc.connect(gain);
+
+  gain2.gain.setValueAtTime(0.0001, now);
+  gain2.gain.linearRampToValueAtTime(gainPeak * 0.2, now + 0.008);
+  gain2.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.45);
+
+  osc1.connect(gain);
+  osc2.connect(gain2);
+  gain2.connect(gain);
   gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + duration + 0.03);
+  osc2.stop(now + duration + 0.03);
 }
 
 export function playSfx(kind, enabled = true) {
   if (!enabled) return;
   try {
     if (kind === 'tap') {
-      playTone(520, 0, 0.08, 'triangle', 0.09);
-    } else if (kind === 'correct') {
-      playTone(523.25, 0, 0.12, 'triangle', 0.15); // C5
-      playTone(659.25, 0.09, 0.14, 'triangle', 0.15); // E5
-      playTone(783.99, 0.18, 0.24, 'triangle', 0.17); // G5
-    } else if (kind === 'wrong') {
-      playTone(290, 0, 0.14, 'sine', 0.11);
-      playTone(230, 0.11, 0.18, 'sine', 0.11);
-    } else if (kind === 'win') {
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((f, i) => playTone(f, i * 0.1, i === 3 ? 0.42 : 0.14, 'triangle', 0.16));
+      playMarimba(587.33, 0, 0.1, 0.09); // D5 soft wood tap
     } else if (kind === 'pop') {
-      playTone(440 + Math.random() * 180, 0, 0.07, 'sine', 0.08);
+      const notes = [523.25, 587.33, 659.25, 783.99, 880];
+      const f = notes[Math.floor(Math.random() * notes.length)];
+      playMarimba(f, 0, 0.14, 0.11);
+    } else if (kind === 'greet') {
+      // Friendly two-note doorbell "hi!"
+      playMarimba(523.25, 0, 0.16, 0.11);
+      playMarimba(659.25, 0.1, 0.22, 0.12);
+    } else if (kind === 'correct') {
+      playMarimba(523.25, 0, 0.18, 0.14); // C5
+      playMarimba(659.25, 0.08, 0.2, 0.15); // E5
+      playMarimba(783.99, 0.16, 0.24, 0.16); // G5
+      playMarimba(1046.5, 0.24, 0.34, 0.13); // C6 sparkle
+    } else if (kind === 'combo') {
+      [587.33, 739.99, 880, 1174.66].forEach((f, i) => playMarimba(f, i * 0.07, 0.28, 0.15));
+    } else if (kind === 'wrong') {
+      // Gentle, non-scary wooden nudge
+      playMarimba(349.23, 0, 0.14, 0.09); // F4
+      playMarimba(329.63, 0.11, 0.18, 0.08); // E4
+    } else if (kind === 'win') {
+      const tune = [523.25, 659.25, 783.99, 659.25, 1046.5];
+      const offs = [0, 0.11, 0.22, 0.34, 0.45];
+      tune.forEach((f, i) => playMarimba(f, offs[i], i === 4 ? 0.55 : 0.2, 0.16));
     }
   } catch {
     // Ignore audio errors on restricted devices
   }
 }
 
-export function speak(text, lang = 'en', enabled = true) {
+// ---------- Smart Voice Loading & Ranking ----------
+
+export function setVoicePrefs({ enVoice, idVoice, rate } = {}) {
+  if (typeof enVoice === 'string') selectedVoiceNames.en = enVoice;
+  if (typeof idVoice === 'string') selectedVoiceNames.id = idVoice;
+  if (typeof rate === 'number' && rate >= 0.75 && rate <= 1.2) speechRatePref = rate;
+}
+
+function refreshVoices() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const v = window.speechSynthesis.getVoices() || [];
+  if (v.length) cachedVoices = v;
+  return cachedVoices;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  refreshVoices();
+  window.speechSynthesis.onvoiceschanged = () => {
+    refreshVoices();
+  };
+}
+
+function scoreVoice(voice, targetLang) {
+  const lang = (voice.lang || '').toLowerCase();
+  const name = (voice.name || '').toLowerCase();
+  let score = 0;
+
+  if (targetLang === 'id') {
+    if (lang === 'id-id' || lang === 'id_id') score += 50;
+    else if (lang.startsWith('id')) score += 40;
+    else if (lang.startsWith('ms')) score += 10; // Malay fallback only last resort
+    else return -1000;
+
+    if (name.includes('google')) score += 45;
+    if (name.includes('gadis')) score += 48; // warm female Indonesian neural voice
+    if (name.includes('damayanti')) score += 35; // Apple ID voice
+    if (name.includes('natural') || name.includes('neural')) score += 42;
+    if (name.includes('online')) score += 28;
+    if (name.includes('enhanced') || name.includes('premium')) score += 30;
+    if (name.includes('ardi')) score += 25;
+  } else {
+    if (lang === 'en-gb' || lang === 'en_gb') score += 50;
+    else if (lang === 'en-us' || lang === 'en_us') score += 46;
+    else if (lang === 'en-au' || lang === 'en_au') score += 42;
+    else if (lang.startsWith('en')) score += 30;
+    else return -1000;
+
+    // Warm, friendly, child-loved voices across Chrome/Android/iOS/macOS/Windows
+    const gems = ['samantha', 'karen', 'moira', 'tessa', 'sonia', 'libby', 'aria', 'jenny', 'serena', 'martha', 'flo', 'shelley'];
+    if (gems.some((g) => name.includes(g))) score += 40;
+    if (name.includes('google uk english female')) score += 55;
+    if (name.includes('google us english')) score += 48;
+    if (name.includes('google')) score += 30;
+    if (name.includes('natural') || name.includes('neural')) score += 45;
+    if (name.includes('enhanced') || name.includes('premium')) score += 32;
+    if (name.includes('online')) score += 25;
+    if (name.includes('female')) score += 14;
+  }
+
+  // Strongly penalize old robotic/novelty synthesizers
+  const robotic = ['espeak', 'festival', 'flite', 'compact', 'zarvox', 'fred', 'trinoids', 'bells', 'boing', 'whisper', 'bad news', 'good news', 'deranged', 'hysterical', 'novelty', 'grandma', 'grandpa', 'albert'];
+  if (robotic.some((r) => name.includes(r))) score -= 90;
+
+  return score;
+}
+
+export function listVoicesFor(lang = 'en') {
+  const all = refreshVoices();
+  return all
+    .map((v) => ({ voice: v, score: scoreVoice(v, lang) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.voice);
+}
+
+export function pickBestVoice(lang = 'en') {
+  const candidates = listVoicesFor(lang);
+  if (!candidates.length) return null;
+  const preferredName = selectedVoiceNames[lang];
+  if (preferredName) {
+    const found = candidates.find((v) => v.name === preferredName);
+    if (found) return found;
+  }
+  return candidates[0];
+}
+
+// Clean text so TTS sounds natural and never reads raw emojis or symbols
+export function cleanSpeechText(raw, lang = 'en') {
+  if (!raw) return '';
+  let s = String(raw);
+
+  // Replace math operators with natural spoken words
+  if (lang === 'id') {
+    s = s
+      .replace(/−|-/g, ' dikurangi ')
+      .replace(/\+/g, ' ditambah ')
+      .replace(/×/g, ' kali ')
+      .replace(/=/g, ' sama dengan ')
+      .replace(/\?/g, ' berapa ');
+  } else {
+    s = s
+      .replace(/−/g, ' minus ')
+      .replace(/\+/g, ' plus ')
+      .replace(/×/g, ' times ')
+      .replace(/=/g, ' equals ')
+      .replace(/\bRp\s*/gi, 'Rupiah ');
+  }
+
+  // Remove emojis & pictographs so voices don't say "sparkles" or "red apple emoji"
+  try {
+    s = s.replace(/\p{Extended_Pictographic}/gu, ' ');
+  } catch {
+    // Fallback for older browsers
+  }
+
+  // Smooth separators
+  s = s
+    .replace(/[•|]/g, ', ')
+    .replace(/\s*\/\s*/g, lang === 'id' ? ' atau ' : ' or ')
+    .replace(/\.{2,}/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return s;
+}
+
+export function speak(text, lang = 'en', enabled = true, opts = {}) {
   if (!enabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return;
   }
   try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const targetPrefix = lang === 'id' ? 'id' : 'en';
-    const voices = window.speechSynthesis.getVoices() || [];
-    const matched =
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix === 'en' ? 'en-gb' : 'id-id')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix));
-    if (matched) utter.voice = matched;
-    utter.lang = matched ? matched.lang : targetPrefix === 'en' ? 'en-GB' : 'id-ID';
-    utter.rate = targetPrefix === 'en' ? 0.88 : 0.94; // slightly slower for Grade 1 kids
-    utter.pitch = 1.08;
+    const cleaned = cleanSpeechText(text, lang);
+    if (!cleaned) return;
+    if (!opts.queue) {
+      window.speechSynthesis.cancel();
+    }
+
+    const utter = new SpeechSynthesisUtterance(cleaned);
+    const voice = pickBestVoice(lang);
+    if (voice) {
+      utter.voice = voice;
+      utter.lang = voice.lang;
+    } else {
+      utter.lang = lang === 'id' ? 'id-ID' : 'en-GB';
+    }
+
+    // Slightly brighter, warmer tone for kids (never flat monotone or robotic slow)
+    const baseRate = opts.rate || speechRatePref;
+    utter.rate = lang === 'id' ? Math.min(1.06, baseRate + 0.02) : baseRate;
+    utter.pitch = opts.pitch || (lang === 'id' ? 1.08 : 1.12);
+    utter.volume = 1;
+
+    if (typeof opts.onEnd === 'function') utter.onend = opts.onEnd;
+    if (typeof opts.onStart === 'function') utter.onstart = opts.onStart;
+
     window.speechSynthesis.speak(utter);
   } catch {
     // Speech synthesis unavailable
@@ -81,4 +255,35 @@ export function stopSpeaking() {
       window.speechSynthesis.cancel();
     }
   } catch {}
+}
+
+// ---------- Optional Speech Recognition ("Say Your Name!") ----------
+
+export function canListen() {
+  return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+
+export function listenOnce({ lang = 'id-ID', onResult, onError, onEnd } = {}) {
+  const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  if (!SR) {
+    onError?.('unsupported');
+    return null;
+  }
+  try {
+    const rec = new SR();
+    rec.lang = lang;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      const transcript = e.results?.[0]?.[0]?.transcript?.trim() || '';
+      onResult?.(transcript);
+    };
+    rec.onerror = (e) => onError?.(e.error || 'error');
+    rec.onend = () => onEnd?.();
+    rec.start();
+    return rec;
+  } catch (err) {
+    onError?.(err?.message || 'error');
+    return null;
+  }
 }

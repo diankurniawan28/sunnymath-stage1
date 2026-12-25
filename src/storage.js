@@ -138,7 +138,7 @@ export function defaultState() {
   return {
     onboarded: false,
     profile: { name: '', avatar: '🦉' },
-    settings: { lang: 'both', sound: true },
+    settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: true },
     streak: 0,
     lastActiveDate: null,
     totalStars: 0,
