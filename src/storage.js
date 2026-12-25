@@ -60,6 +60,46 @@ export const BADGES = [
     descId: 'Raih 3 bintang di Waktu & Pola'
   },
   {
+    id: 'barmodel-pro',
+    emoji: '📊',
+    en: 'Bar Model Pro',
+    id_name: 'Jagoan Bar Model',
+    descEn: 'Get 3 stars in Bar Models & Money',
+    descId: 'Raih 3 bintang di Bar Model & Uang'
+  },
+  {
+    id: 'phonics-star',
+    emoji: '🔤',
+    en: 'Phonics Explorer',
+    id_name: 'Penjelajah Phonics',
+    descEn: 'Get 3 stars in Phonics & Sounds',
+    descId: 'Raih 3 bintang di Phonics'
+  },
+  {
+    id: 'reader-star',
+    emoji: '✍️',
+    en: 'Young Reader',
+    id_name: 'Pembaca Cilik',
+    descEn: 'Get 3 stars in Sentences & Reading',
+    descId: 'Raih 3 bintang di Kalimat & Membaca'
+  },
+  {
+    id: 'science-scout',
+    emoji: '🌱',
+    en: 'Nature Scout',
+    id_name: 'Penjelajah Alam',
+    descEn: 'Get 3 stars in Living & Plants',
+    descId: 'Raih 3 bintang di Makhluk Hidup'
+  },
+  {
+    id: 'material-lab',
+    emoji: '🧪',
+    en: 'Mini Scientist',
+    id_name: 'Ilmuwan Cilik',
+    descEn: 'Get 3 stars in Materials & Sound',
+    descId: 'Raih 3 bintang di Bahan & Suara'
+  },
+  {
     id: 'streak-3',
     emoji: '🔥',
     en: '3-Day Streak',
@@ -206,6 +246,11 @@ export function recordSession(state, { unitId, correct, total, isDaily = false }
   if (state.units.subtraction?.stars >= 3) unlock('minus-ninja');
   if (state.units.shapes?.stars >= 3) unlock('shape-detective');
   if (state.units.measure?.stars >= 3) unlock('clock-starter');
+  if (state.units.barmodel?.stars >= 3) unlock('barmodel-pro');
+  if (state.units.phonics?.stars >= 3) unlock('phonics-star');
+  if (state.units.sentences?.stars >= 3) unlock('reader-star');
+  if (state.units.living?.stars >= 3) unlock('science-scout');
+  if (state.units.materials?.stars >= 3) unlock('material-lab');
   if (state.streak >= 3) unlock('streak-3');
   if (state.totalStars >= 15) unlock('superstar');
 

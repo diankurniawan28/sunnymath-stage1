@@ -1,8 +1,14 @@
-# SunnyMath — Cambridge Primary Stage 1 Mathematics (Bilingual EN / ID)
+# SunnyMath — Cambridge Primary Stage 1 (Math • English • Science)
 
-Aplikasi web interaktif untuk membantu anak **Kelas 1 SD (usia 6–7 tahun)** belajar **Matematika kurikulum Cambridge Primary Stage 1** secara menyenangkan dalam dua bahasa (**English + Bahasa Indonesia**).
+Aplikasi web interaktif untuk membantu anak **Kelas 1 SD (usia 6–7 tahun)** belajar **3 mata pelajaran inti** dalam dua bahasa (**English + Bahasa Indonesia**), memadukan kurikulum terbaik dunia:
 
-Dibangun dengan HTML, CSS, dan JavaScript modern (**zero-build**), sehingga ringan, ramah tablet/HP/laptop, mendukung **offline PWA**, dan bisa langsung di-deploy gratis ke **GitHub Pages**.
+- **📐 Math:** Cambridge Primary Stage 1 + **Singapore Math (CPA)** (*Number Bonds*, *Ten-Frame*, *Bar Model*, *half past*, & uang Rupiah)
+- **📖 English:** Cambridge Primary Stage 1 + **UK Synthetic Phonics** (bunyi huruf, rima, kosakata bergambar, *capital letter* & *full stop*, membaca cerita pendek)
+- **🔬 Science:** Cambridge Primary Stage 1 + **IB PYP / Finlandia Inquiry** (makhluk hidup & bagian tumbuhan, panca indera, bahan benda sehari-hari, suara keras/pelan)
+
+Live App: **https://diankurniawan28.github.io/sunnymath-stage1/**
+
+Dibangun dengan HTML, CSS, dan JavaScript modern (**zero-build**), sehingga ringan, ramah tablet/HP/laptop, mendukung **offline PWA**, dan otomatis ter-deploy via **GitHub Pages**.
 
 ---
 
@@ -44,12 +50,14 @@ Lalu buka `http://localhost:8000` di browser.
 ├── manifest.json       # Konfigurasi PWA (install ke home screen)
 ├── sw.js               # Service Worker untuk dukungan offline
 └── src/
-    ├── app.js          # Controller SPA & seluruh tampilan
+    ├── app.js          # Controller SPA, tab mata pelajaran & seluruh tampilan
     ├── audio.js        # Web Audio API SFX & Text-to-Speech (EN/ID)
-    ├── components.js   # Manipulatif visual SVG (jam, timbangan, bangun, dll.)
-    ├── curriculum.js   # Materi & generator soal Cambridge Stage 1
+    ├── components.js   # Manipulatif visual SVG (Bar Model, Number Bond, jam, tumbuhan, dll.)
+    ├── curriculum.js   # 7 unit Math (Cambridge + Singapore Math + Rupiah)
+    ├── english.js      # 3 unit English (UK Phonics, Vocabulary, Sentences & Reading)
+    ├── science.js      # 3 unit Science (Living & Plants, 5 Senses, Materials & Sound)
     ├── i18n.js         # Helper tampilan bilingual EN/ID
-    └── storage.js      # Penyimpanan progres, streak & stiker
+    └── storage.js      # Penyimpanan progres, streak & 14 stiker
 ```
 
 ---

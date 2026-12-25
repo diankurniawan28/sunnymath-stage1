@@ -4,11 +4,14 @@
 import {
   renderAnalogClock,
   renderBalanceScale,
+  renderBarModel,
   renderBaseTenBlocks,
   renderCountCluster,
   renderLengthBars,
+  renderNumberBond,
   renderNumberLine,
   renderPatternRow,
+  renderRupiahCoins,
   renderShapeSvg,
   renderTenFrame,
   renderTwoGroups
@@ -262,6 +265,13 @@ export const UNITS = [
         visual: () => `${renderTenFrame({ a: 6, b: 4 })}<div class="equation-pill" style="font-size:1.6rem;">6 + 4 = 10</div>`,
         tipEn: '6 red dots + 4 blue dots = 10! Other bonds: 5+5, 7+3, 8+2, 9+1.',
         tipId: '6 titik merah + 4 titik biru = 10! Pasangan lain: 5+5, 7+3, 8+2, 9+1.'
+      },
+      {
+        en: 'Singapore Math Number Bond Tree!',
+        id: 'Pohon Pasangan Angka ala Singapore Math!',
+        visual: () => `${renderNumberBond({ whole: 10, partA: 7, partB: 3, missing: 'none' })}<div class="equation-pill" style="font-size:1.45rem;">7 + 3 = 10</div>`,
+        tipEn: 'The top circle is the whole. The two bottom circles are the parts!',
+        tipId: 'Lingkaran atas adalah jumlah total. Dua lingkaran bawah adalah bagiannya!'
       },
       {
         en: 'Count on from the bigger number!',
@@ -531,10 +541,16 @@ export const UNITS = [
           <div id="demo-clock-wrap">${renderAnalogClock(3, 0, 160)}</div>
           <div id="demo-clock-label" style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;color:var(--sky-dark);">3 o'clock • Pukul 3</div>
           <div class="clock-controls">
-            ${[1, 3, 6, 8, 10].map((h) => `<button type="button" class="btn btn-soft btn-sm" data-demo-hour="${h}">${h}:00</button>`).join('')}
+            ${[
+              { h: 1, m: 0, lbl: '1:00' },
+              { h: 3, m: 0, lbl: '3:00' },
+              { h: 6, m: 30, lbl: '6:30' },
+              { h: 8, m: 30, lbl: '8:30' },
+              { h: 10, m: 0, lbl: '10:00' }
+            ].map((c) => `<button type="button" class="btn btn-soft btn-sm" data-demo-hour="${c.h}" data-demo-min="${c.m}">${c.lbl}</button>`).join('')}
           </div>`,
-        tipEn: 'Short red hand = hour. Long green hand = minute.',
-        tipId: 'Jarum merah pendek = jam. Jarum hijau panjang = menit.'
+        tipEn: 'Short red hand = hour. Long green hand on 12 = o’clock, on 6 = half past!',
+        tipId: 'Jarum merah = jam. Jarum hijau di 12 = tepat, di 6 = setengah (lewat 30 menit)!'
       },
       {
         en: 'Patterns repeat over and over in the same order!',
@@ -550,6 +566,8 @@ export const UNITS = [
         const type = i % 3;
         if (type === 0) {
           const hour = randInt(1, 12);
+          const isHalf = i >= 3 && Math.random() < 0.65;
+          const minute = isHalf ? 30 : 0;
           const choices = shuffle([
             hour,
             ((hour + 1 - 1) % 12) + 1,
@@ -562,17 +580,21 @@ export const UNITS = [
             unitId: 'measure',
             promptEn: 'What time is it?',
             promptId: 'Jam berapa ini?',
-            speakEn: 'Look at the short red hand. What time is it?',
-            speakId: 'Lihat jarum merah pendeknya. Jam berapa ini?',
-            visual: renderAnalogClock(hour, 0, 168),
+            speakEn: isHalf ? 'The long hand is on 6. What half past time is it?' : 'Look at the short red hand. What time is it?',
+            speakId: isHalf ? 'Jarum panjang di angka 6. Jam berapa lewat 30 menit ini?' : 'Lihat jarum merah pendeknya. Jam berapa ini?',
+            visual: renderAnalogClock(hour, minute, 168),
             answer: String(hour),
             options: shuffle(uniq.slice(0, 4)).map((h) => ({
               value: String(h),
-              label: `${h} o'clock`,
-              sub: `Pukul ${h}`
+              label: isHalf ? `half past ${h}` : `${h} o'clock`,
+              sub: isHalf ? `Pukul ${h}.30` : `Pukul ${h}`
             })),
-            hintEn: 'The long hand is on 12. Read where the short red hand points!',
-            hintId: 'Jarum panjang di angka 12. Baca angka yang ditunjuk jarum merah pendek!'
+            hintEn: isHalf
+              ? 'Long hand on 6 means "half past". Look which number the short red hand JUST passed!'
+              : 'The long hand is on 12. Read where the short red hand points!',
+            hintId: isHalf
+              ? 'Jarum panjang di 6 berarti lewat 30 menit. Lihat angka yang BARU dilewati jarum merah!'
+              : 'Jarum panjang di angka 12. Baca angka yang ditunjuk jarum merah pendek!'
           });
         } else if (type === 1) {
           const patternSets = [
@@ -654,6 +676,109 @@ export const UNITS = [
               hintId: 'Lihat pita mana yang memanjang lebih jauh ke kanan!'
             });
           }
+        }
+      }
+      return qs;
+    }
+  },
+
+  {
+    id: 'barmodel',
+    subject: 'math',
+    order: 7,
+    emoji: '📊',
+    color: '#FF7597',
+    soft: '#FFEBF0',
+    code: 'Singapore Math • CPA',
+    en: 'Bar Models & Money',
+    idName: 'Bar Model & Uang',
+    descEn: 'Solve stories with Singapore Bar Models & Rupiah coins.',
+    descId: 'Pecahkan soal cerita dengan Bar Model & uang Rupiah.',
+    lessons: [
+      {
+        en: 'Bar Models help us SEE word problems!',
+        id: 'Bar Model membantu kita MELIHAT soal cerita!',
+        visual: () => `${renderBarModel({ whole: 9, partA: 5, partB: 4, missing: 'whole', labelA: 'Red', labelB: 'Blue' })}<div class="equation-pill" style="font-size:1.45rem;">5 + 4 = 9</div>`,
+        tipEn: 'When we know both parts, ADD them to find the whole bar on top!',
+        tipId: 'Jika kedua bagian diketahui, JUMLAHKAN untuk mencari total di atas!'
+      },
+      {
+        en: 'Finding a missing part with a Bar Model!',
+        id: 'Mencari bagian yang hilang dengan Bar Model!',
+        visual: () => `${renderBarModel({ whole: 10, partA: 6, partB: 4, missing: 'partB', labelA: 'Have', labelB: 'Left?' })}<div class="equation-pill" style="font-size:1.45rem;">10 − 6 = 4</div>`,
+        tipEn: 'When we know the whole and one part, SUBTRACT to find the missing part!',
+        tipId: 'Jika total dan satu bagian diketahui, KURANGI untuk mencari sisanya!'
+      },
+      {
+        en: 'Counting simple Rupiah coins & notes!',
+        id: 'Menghitung uang koin dan kertas Rupiah sederhana!',
+        visual: () => `${renderRupiahCoins([500, 500, 1000])}<div class="equation-pill" style="font-size:1.45rem;">Rp500 + Rp500 + Rp1.000 = Rp2.000</div>`,
+        tipEn: 'Two Rp500 coins make Rp1.000!',
+        tipId: 'Dua koin Rp500 sama dengan Rp1.000!'
+      }
+    ],
+    generateQuestions(count = 6) {
+      const qs = [];
+      const rpFmt = (v) => `Rp${v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+      for (let i = 0; i < count; i++) {
+        const type = i % 3;
+        if (type === 0) {
+          const a = randInt(3, 9);
+          const b = randInt(2, 8);
+          const whole = a + b;
+          qs.push({
+            unitId: 'barmodel',
+            promptEn: `Find the missing whole! ${a} and ${b} make...?`,
+            promptId: `Cari totalnya! ${a} dan ${b} menjadi berapa?`,
+            speakEn: `Look at the bar model. ${a} and ${b} make what whole number?`,
+            speakId: `Lihat bar modelnya. ${a} dan ${b} jumlahnya berapa?`,
+            visual: renderBarModel({ whole, partA: a, partB: b, missing: 'whole', labelA: 'Part A', labelB: 'Part B' }),
+            answer: String(whole),
+            options: makeNumericOptions(whole, 3, 20),
+            hintEn: `Add both parts together: ${a} + ${b}.`,
+            hintId: `Jumlahkan kedua bagiannya: ${a} + ${b}.`
+          });
+        } else if (type === 1) {
+          const whole = randInt(8, 15);
+          const a = randInt(2, whole - 2);
+          const b = whole - a;
+          qs.push({
+            unitId: 'barmodel',
+            promptEn: `Find the missing part! Total is ${whole}.`,
+            promptId: `Cari bagian yang hilang! Totalnya ${whole}.`,
+            speakEn: `The whole is ${whole} and one part is ${a}. What is the missing part?`,
+            speakId: `Totalnya ${whole} dan satu bagiannya ${a}. Berapa bagian yang hilang?`,
+            visual: renderBarModel({ whole, partA: a, partB: b, missing: 'partB', labelA: 'Known', labelB: 'Missing' }),
+            answer: String(b),
+            options: makeNumericOptions(b, 1, 14),
+            hintEn: `Subtract the known part from the whole: ${whole} − ${a}.`,
+            hintId: `Kurangi total dengan bagian yang sudah ada: ${whole} − ${a}.`
+          });
+        } else {
+          const combos = [
+            { coins: [500, 500], total: 1000 },
+            { coins: [500, 1000], total: 1500 },
+            { coins: [1000, 1000], total: 2000 },
+            { coins: [500, 500, 1000], total: 2000 },
+            { coins: [1000, 2000], total: 3000 },
+            { coins: [2000, 2000], total: 4000 },
+            { coins: [2000, 1000, 500], total: 3500 },
+            { coins: [5000, 1000], total: 6000 }
+          ];
+          const c = pick(combos);
+          const distractors = shuffle([1000, 1500, 2000, 2500, 3000, 3500, 4000, 5000, 6000].filter((v) => v !== c.total)).slice(0, 3);
+          qs.push({
+            unitId: 'barmodel',
+            promptEn: 'How much money altogether?',
+            promptId: 'Berapa jumlah uang semuanya?',
+            speakEn: 'Count the coins and notes. How much money altogether?',
+            speakId: 'Hitung koin dan uang kertasnya. Berapa jumlah uang semuanya?',
+            visual: renderRupiahCoins(c.coins),
+            answer: String(c.total),
+            options: shuffle([c.total, ...distractors]).map((v) => ({ value: String(v), label: rpFmt(v) })),
+            hintEn: 'Start adding from the biggest coin or note first!',
+            hintId: 'Mulai hitung dari nilai uang yang paling besar dulu!'
+          });
         }
       }
       return qs;

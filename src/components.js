@@ -254,3 +254,103 @@ export function renderPatternRow(seq) {
         .join('')}
     </div>`;
 }
+
+// ---------- Singapore Math (CPA) Visuals ----------
+
+export function renderNumberBond({ whole, partA, partB, missing = 'whole' }) {
+  const show = (val, key, color, fill) => {
+    const isMiss = missing === key;
+    const text = isMiss ? '?' : String(val);
+    const stroke = isMiss ? '#D98E00' : color;
+    const bg = isMiss ? '#FFF3C4' : fill;
+    const dash = isMiss ? 'stroke-dasharray="6 4"' : '';
+    const txtColor = isMiss ? '#9D6900' : '#263042';
+    return { text, stroke, bg, dash, txtColor };
+  };
+  const w = show(whole, 'whole', '#4D96FF', '#EAF3FF');
+  const a = show(partA, 'partA', '#FF6B6B', '#FFEBEB');
+  const b = show(partB, 'partB', '#4CC36D', '#E8F9EE');
+
+  return `
+  <svg width="240" height="170" viewBox="0 0 240 170" role="img" aria-label="Number bond diagram">
+    <line x1="106" y1="62" x2="64" y2="112" stroke="#C9BCA4" stroke-width="5" stroke-linecap="round"/>
+    <line x1="134" y1="62" x2="176" y2="112" stroke="#C9BCA4" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="120" cy="40" r="30" fill="${w.bg}" stroke="${w.stroke}" stroke-width="4" ${w.dash}/>
+    <text x="120" y="49" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-size="24" font-weight="700" fill="${w.txtColor}">${w.text}</text>
+    <circle cx="56" cy="128" r="28" fill="${a.bg}" stroke="${a.stroke}" stroke-width="4" ${a.dash}/>
+    <text x="56" y="137" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-size="22" font-weight="700" fill="${a.txtColor}">${a.text}</text>
+    <circle cx="184" cy="128" r="28" fill="${b.bg}" stroke="${b.stroke}" stroke-width="4" ${b.dash}/>
+    <text x="184" y="137" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-size="22" font-weight="700" fill="${b.txtColor}">${b.text}</text>
+  </svg>`;
+}
+
+export function renderBarModel({ whole, partA, partB, missing = 'whole', labelA = '', labelB = '' }) {
+  const safeWhole = Math.max(whole || partA + partB, 1);
+  const pctA = Math.max(24, Math.min(76, Math.round((partA / safeWhole) * 100)));
+  const pctB = 100 - pctA;
+
+  const wTxt = missing === 'whole' ? '?' : whole;
+  const aTxt = missing === 'partA' ? '?' : partA;
+  const bTxt = missing === 'partB' ? '?' : partB;
+
+  return `
+    <div class="bar-model" role="img" aria-label="Singapore bar model">
+      <div class="bm-whole ${missing === 'whole' ? 'bm-missing' : ''}">
+        <span>${wTxt}</span>
+        <small>Whole / Total</small>
+      </div>
+      <div class="bm-parts">
+        <div class="bm-part bm-a ${missing === 'partA' ? 'bm-missing' : ''}" style="width:${pctA}%">
+          <strong>${aTxt}</strong>
+          ${labelA ? `<small>${labelA}</small>` : ''}
+        </div>
+        <div class="bm-part bm-b ${missing === 'partB' ? 'bm-missing' : ''}" style="width:${pctB}%">
+          <strong>${bTxt}</strong>
+          ${labelB ? `<small>${labelB}</small>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+export function renderRupiahCoins(values = []) {
+  const formatRp = (v) => `Rp${v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+  return `
+    <div class="money-row" aria-label="Rupiah coins and notes">
+      ${values
+        .map((v) => {
+          const isNote = v >= 2000;
+          if (isNote) {
+            const cls = v >= 5000 ? 'note-5k' : v >= 2000 ? 'note-2k' : 'note-1k';
+            return `<div class="rp-note ${cls}"><strong>${formatRp(v)}</strong><span>Uang</span></div>`;
+          }
+          const cls = v >= 1000 ? 'coin-1k' : v >= 500 ? 'coin-500' : 'coin-200';
+          return `<div class="rp-coin ${cls}"><strong>${v}</strong><small>Rp</small></div>`;
+        })
+        .join('')}
+    </div>`;
+}
+
+export function renderPlantSvg(highlight = 'none') {
+  const hl = (part) => (highlight === part ? '#FFB703' : '#263042');
+  const ring = (part) => (highlight === part ? 'stroke="#FF6B6B" stroke-width="5"' : '');
+  return `
+  <svg width="210" height="190" viewBox="0 0 210 190" role="img" aria-label="Parts of a plant">
+    <rect x="0" y="138" width="210" height="52" rx="14" fill="#E6CCB2"/>
+    <path d="M105,138 C95,152 80,162 66,174 M105,138 C115,155 130,164 146,174 M105,138 L105,178" fill="none" stroke="${highlight === 'root' ? '#D94848' : '#7F5539'}" stroke-width="${highlight === 'root' ? '7' : '5'}" stroke-linecap="round"/>
+    <rect x="99" y="64" width="12" height="78" rx="6" fill="${highlight === 'stem' ? '#FFB703' : '#4CC36D'}" stroke="#26733C" stroke-width="2.5"/>
+    <ellipse cx="70" cy="104" rx="28" ry="13" transform="rotate(-22 70 104)" fill="${highlight === 'leaf' ? '#FFB703' : '#52D17A'}" stroke="#26733C" stroke-width="2.5"/>
+    <ellipse cx="140" cy="96" rx="28" ry="13" transform="rotate(20 140 96)" fill="${highlight === 'leaf' ? '#FFB703' : '#52D17A'}" stroke="#26733C" stroke-width="2.5"/>
+    <g ${ring('flower')}>
+      <circle cx="105" cy="30" r="14" fill="#FF7597"/>
+      <circle cx="123" cy="44" r="14" fill="#FF7597"/>
+      <circle cx="87" cy="44" r="14" fill="#FF7597"/>
+      <circle cx="94" cy="60" r="14" fill="#FF7597"/>
+      <circle cx="116" cy="60" r="14" fill="#FF7597"/>
+      <circle cx="105" cy="46" r="14" fill="#FFD166" stroke="#C98A00" stroke-width="2.5"/>
+    </g>
+    <text x="150" y="42" font-family="Nunito,sans-serif" font-size="11" font-weight="800" fill="${hl('flower')}">${highlight === 'flower' ? '?' : 'Flower'}</text>
+    <text x="166" y="102" font-family="Nunito,sans-serif" font-size="11" font-weight="800" fill="${hl('leaf')}">${highlight === 'leaf' ? '?' : 'Leaf'}</text>
+    <text x="48" y="128" font-family="Nunito,sans-serif" font-size="11" font-weight="800" fill="${hl('stem')}">${highlight === 'stem' ? '?' : 'Stem'}</text>
+    <text x="150" y="168" font-family="Nunito,sans-serif" font-size="11" font-weight="800" fill="${hl('root')}">${highlight === 'root' ? '?' : 'Root'}</text>
+  </svg>`;
+}

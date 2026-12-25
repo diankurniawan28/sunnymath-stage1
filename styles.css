@@ -1622,3 +1622,227 @@ button:focus-visible, input:focus-visible {
   white-space: nowrap;
   border: 0;
 }
+
+/* ---------- Subject Switcher ---------- */
+
+.subject-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.subject-tab {
+  background: var(--surface);
+  border: 3px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-display);
+  box-shadow: 0 4px 0 var(--border);
+  transition: transform 0.13s ease, border-color 0.15s, background 0.15s;
+}
+
+.subject-tab:hover { transform: translateY(-2px); }
+.subject-tab:active { transform: translateY(3px); box-shadow: none; }
+
+.subject-tab .st-icon { font-size: 1.7rem; line-height: 1.1; }
+.subject-tab strong { font-size: 1rem; color: var(--ink); }
+.subject-tab small { font-family: var(--font-body); font-size: 0.72rem; font-weight: 800; color: var(--ink-muted); }
+
+.subject-tab.active.math {
+  background: #FFF3C4;
+  border-color: var(--sun);
+  box-shadow: 0 4px 0 var(--sun-dark);
+}
+.subject-tab.active.english {
+  background: #E8F2FF;
+  border-color: var(--sky);
+  box-shadow: 0 4px 0 var(--sky-dark);
+}
+.subject-tab.active.science {
+  background: #E6FAF2;
+  border-color: var(--leaf);
+  box-shadow: 0 4px 0 var(--leaf-dark);
+}
+
+/* ---------- Singapore Math Bar Model ---------- */
+
+.bar-model {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bm-whole {
+  background: #EAF3FF;
+  border: 3px solid var(--sky);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--sky-dark);
+}
+
+.bm-whole small {
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 800;
+  opacity: 0.8;
+}
+
+.bm-parts {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+.bm-part {
+  border-radius: 14px;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.bm-part small {
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.bm-a { background: #FFEBEB; border: 3px solid var(--coral); color: var(--coral-dark); }
+.bm-b { background: #E8F9EE; border: 3px solid var(--leaf); color: var(--leaf-dark); }
+
+.bm-missing {
+  background: #FFF3C4 !important;
+  border: 3px dashed var(--sun) !important;
+  color: #9D6900 !important;
+}
+
+/* ---------- Rupiah Coins & Notes ---------- */
+
+.money-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.rp-coin {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  border: 4px solid #C9C9C9;
+  background: linear-gradient(145deg, #F8F8F8, #DCDCDC);
+  color: #3A3F4B;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+  line-height: 1;
+}
+
+.rp-coin strong { font-size: 1.05rem; }
+.rp-coin small { font-size: 0.68rem; font-weight: 800; margin-top: 2px; }
+.rp-coin.coin-500 { background: linear-gradient(145deg, #FFF3B0, #E3B505); border-color: #B58900; color: #5C4300; }
+.rp-coin.coin-1k { background: linear-gradient(145deg, #FFF7CC, #E5E7EB); border-color: #A6B0BD; color: #2D3748; }
+
+.rp-note {
+  min-width: 112px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  border: 3px solid;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  padding: 0 14px;
+}
+
+.rp-note span { font-family: var(--font-body); font-size: 0.68rem; font-weight: 800; opacity: 0.8; }
+.rp-note.note-2k { background: #E9ECEF; border-color: #868E96; color: #343A40; }
+.rp-note.note-5k { background: #FFE8CC; border-color: #E8590C; color: #8A3200; }
+
+/* ---------- Interactive Phonics & Word Cards ---------- */
+
+.phonics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.phonics-tile {
+  background: #FFFFFF;
+  border: 3px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--border);
+  transition: transform 0.13s, border-color 0.14s;
+}
+
+.phonics-tile:hover { transform: translateY(-2px); border-color: var(--sky); }
+.phonics-tile .ph-letter {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--sky-dark);
+  line-height: 1;
+}
+.phonics-tile .ph-emoji { font-size: 1.5rem; }
+.phonics-tile strong { font-size: 0.85rem; }
+.phonics-tile small { font-size: 0.72rem; font-weight: 800; color: var(--ink-muted); }
+
+.sentence-box {
+  background: #FFFFFF;
+  border: 3px solid var(--border);
+  border-radius: 18px;
+  padding: 16px 20px;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3.5vw, 1.55rem);
+  font-weight: 600;
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--border);
+}
+
+.sentence-box mark {
+  background: #FFF3C4;
+  color: #8A5A00;
+  padding: 0 5px;
+  border-radius: 8px;
+}
+
+.parent-subject-head {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  margin: 18px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

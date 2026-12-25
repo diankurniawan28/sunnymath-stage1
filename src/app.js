@@ -3,9 +3,30 @@
 
 import { playSfx, speak, stopSpeaking } from './audio.js';
 import { mascotSvg, renderAnalogClock } from './components.js';
-import { UNITS, generateDailyWarmup } from './curriculum.js';
+import { UNITS as MATH_UNITS } from './curriculum.js';
+import { ENGLISH_UNITS } from './english.js';
+import { SCIENCE_UNITS } from './science.js';
 import { bi, escapeHtml, t, UI } from './i18n.js';
 import { BADGES, loadState, recordSession, resetState, saveState } from './storage.js';
+
+const SUBJECTS = [
+  { id: 'math', emoji: '📐', en: 'Math', idName: 'Matematika', chip: 'Cambridge + Singapore Math', units: MATH_UNITS },
+  { id: 'english', emoji: '📖', en: 'English', idName: 'Bahasa Inggris', chip: 'Cambridge + UK Phonics', units: ENGLISH_UNITS },
+  { id: 'science', emoji: '🔬', en: 'Science', idName: 'Sains', chip: 'Cambridge + IB PYP / Finlandia', units: SCIENCE_UNITS }
+];
+
+const ALL_UNITS = [...MATH_UNITS, ...ENGLISH_UNITS, ...SCIENCE_UNITS];
+
+function generateMixedDaily() {
+  const pickOne = (list) => list[Math.floor(Math.random() * list.length)].generateQuestions(1)[0];
+  return [
+    pickOne(MATH_UNITS),
+    pickOne(MATH_UNITS),
+    pickOne(ENGLISH_UNITS),
+    pickOne(ENGLISH_UNITS),
+    pickOne(SCIENCE_UNITS)
+  ];
+}
 
 const AVATARS = [
   { emoji: '🦉', label: 'Owl' },
@@ -16,6 +37,7 @@ const AVATARS = [
 
 let state = loadState();
 let view = state.onboarded ? 'home' : 'welcome';
+let activeSubject = 'math';
 let parentUnlocked = false;
 let gateQuestion = null;
 
@@ -149,9 +171,10 @@ function renderWelcome() {
 function renderHome() {
   const mode = state.settings.lang;
   const name = state.profile.name ? `, ${escapeHtml(state.profile.name)}` : '';
-  const masteredCount = UNITS.filter((u) => (state.units[u.id]?.stars || 0) >= 3).length;
-  const maxStars = UNITS.length * 3;
-  const earnedUnitStars = UNITS.reduce((s, u) => s + (state.units[u.id]?.stars || 0), 0);
+  const masteredCount = ALL_UNITS.filter((u) => (state.units[u.id]?.stars || 0) >= 3).length;
+  const maxStars = ALL_UNITS.length * 3;
+  const earnedUnitStars = ALL_UNITS.reduce((s, u) => s + (state.units[u.id]?.stars || 0), 0);
+  const currentSub = SUBJECTS.find((s) => s.id === activeSubject) || SUBJECTS[0];
 
   $main.innerHTML = `
     <section class="hero-banner">
@@ -159,24 +182,37 @@ function renderHome() {
         <div class="float">${mascotSvg('happy')}</div>
         <div class="hero-copy">
           <h1>${state.profile.avatar} ${mode === 'id' ? `Halo${name}!` : `Hi${name}!`}</h1>
-          <p>${t("Ready for a fun math adventure?", 'Siap petualangan matematika seru hari ini?', mode)}</p>
+          <p>${t('Math, English & Science in one playful place!', 'Matematika, Bahasa Inggris & Sains dalam satu aplikasi seru!', mode)}</p>
         </div>
       </div>
       <div class="hero-cta">
         <button type="button" class="btn btn-sky" id="btn-daily">
           ⚡ ${mode === 'id' ? UI.home.dailyBtn.id : UI.home.dailyBtn.en}
         </button>
-        <div class="progress-mini">⭐ ${earnedUnitStars}/${maxStars} • ${masteredCount}/${UNITS.length} ${t('mastered', 'tuntas', mode)}</div>
+        <div class="progress-mini">⭐ ${earnedUnitStars}/${maxStars} • ${masteredCount}/${ALL_UNITS.length} ${t('mastered', 'tuntas', mode)}</div>
       </div>
     </section>
 
+    <div class="subject-tabs" role="tablist" aria-label="Subjects">
+      ${SUBJECTS.map((s) => {
+        const subStars = s.units.reduce((acc, u) => acc + (state.units[u.id]?.stars || 0), 0);
+        const subMax = s.units.length * 3;
+        return `
+          <button type="button" role="tab" aria-selected="${s.id === activeSubject}" class="subject-tab ${s.id} ${s.id === activeSubject ? 'active' : ''}" data-subject="${s.id}">
+            <span class="st-icon">${s.emoji}</span>
+            <strong>${mode === 'id' ? s.idName : s.en}</strong>
+            <small>⭐ ${subStars}/${subMax}</small>
+          </button>`;
+      }).join('')}
+    </div>
+
     <div class="section-head">
-      <h2>${t(UI.home.title.en, UI.home.title.id, mode)}</h2>
-      <span class="curriculum-chip">Cambridge Primary Stage 1</span>
+      <h2>${currentSub.emoji} ${mode === 'id' ? currentSub.idName : currentSub.en}</h2>
+      <span class="curriculum-chip">${currentSub.chip}</span>
     </div>
 
     <section class="units-grid">
-      ${UNITS.map((u) => {
+      ${currentSub.units.map((u) => {
         const uState = state.units[u.id] || { stars: 0, sessions: 0 };
         const stars = uState.stars || 0;
         return `
@@ -206,6 +242,14 @@ function renderHome() {
     </section>
   `;
 
+  $main.querySelectorAll('[data-subject]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playSfx('tap', state.settings.sound);
+      activeSubject = btn.dataset.subject;
+      renderHome();
+    });
+  });
+
   document.getElementById('btn-daily').addEventListener('click', () => {
     playSfx('tap', state.settings.sound);
     startQuiz({ isDaily: true });
@@ -214,7 +258,7 @@ function renderHome() {
   $main.querySelectorAll('[data-learn]').forEach((btn) => {
     btn.addEventListener('click', () => {
       playSfx('tap', state.settings.sound);
-      activeUnit = UNITS.find((u) => u.id === btn.dataset.learn);
+      activeUnit = ALL_UNITS.find((u) => u.id === btn.dataset.learn);
       lessonIdx = 0;
       lessonCounted = 0;
       navigate('learn');
@@ -305,8 +349,8 @@ function renderLearn() {
     });
   }
 
-  // Interactive shapes speech buttons
-  $main.querySelectorAll('.shape-chip').forEach((chip) => {
+  // Interactive shapes / phonics / vocab / senses / materials speech buttons
+  $main.querySelectorAll('.shape-chip, .phonics-tile').forEach((chip) => {
     chip.addEventListener('click', () => {
       playSfx('tap', state.settings.sound);
       const useId = mode === 'id';
@@ -314,14 +358,19 @@ function renderLearn() {
     });
   });
 
-  // Interactive clock controls
+  // Interactive clock controls (supports o'clock and half past)
   $main.querySelectorAll('[data-demo-hour]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const h = Number(btn.dataset.demoHour);
+      const m = Number(btn.dataset.demoMin || 0);
       playSfx('tap', state.settings.sound);
-      document.getElementById('demo-clock-wrap').innerHTML = renderAnalogClock(h, 0, 160);
-      document.getElementById('demo-clock-label').textContent = `${h} o'clock • Pukul ${h}`;
-      speak(mode === 'id' ? `Pukul ${h}` : `${h} o'clock`, mode === 'id' ? 'id' : 'en', state.settings.sound);
+      document.getElementById('demo-clock-wrap').innerHTML = renderAnalogClock(h, m, 160);
+      const label = m === 30 ? `half past ${h} • Pukul ${h}.30` : `${h} o'clock • Pukul ${h}`;
+      document.getElementById('demo-clock-label').textContent = label;
+      const say = m === 30
+        ? (mode === 'id' ? `Pukul ${h} lewat 30 menit` : `half past ${h}`)
+        : (mode === 'id' ? `Pukul ${h}` : `${h} o'clock`);
+      speak(say, mode === 'id' ? 'id' : 'en', state.settings.sound);
     });
   });
 
@@ -344,8 +393,8 @@ function renderLearn() {
 }
 
 function startQuiz({ unitId = null, isDaily = false }) {
-  const unit = unitId ? UNITS.find((u) => u.id === unitId) : null;
-  const questions = isDaily ? generateDailyWarmup() : unit.generateQuestions(6);
+  const unit = unitId ? ALL_UNITS.find((u) => u.id === unitId) : null;
+  const questions = isDaily ? generateMixedDaily() : unit.generateQuestions(6);
   quiz = {
     unitId,
     unit,
@@ -622,7 +671,7 @@ function renderParent() {
   }
 
   const acc = state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
-  const weakest = UNITS
+  const weakest = ALL_UNITS
     .map((u) => {
       const s = state.units[u.id];
       const pct = s && s.answered ? Math.round((s.correct / s.answered) * 100) : null;
@@ -634,7 +683,7 @@ function renderParent() {
   $main.innerHTML = `
     <div class="section-head">
       <h2>👨‍👩‍👧 ${t('Parent Corner', 'Sudut Orang Tua', mode)}</h2>
-      <span class="curriculum-chip">Cambridge Primary Stage 1</span>
+      <span class="curriculum-chip">Cambridge • Singapore • UK Phonics • IB PYP</span>
     </div>
 
     <section class="parent-panel">
@@ -648,26 +697,28 @@ function renderParent() {
       <div class="parent-note">
         ${
           weakest
-            ? `💡 <strong>Saran Pendampingan:</strong> Topik <em>${weakest.u.idName} (${weakest.u.en})</em> saat ini akurasinya ${weakest.pct}%. Coba ulangi kartu <strong>Belajar</strong> bersama anak dengan benda nyata di rumah (misalnya mainan, apel, atau jam dinding).`
-            : `💡 <strong>Tip Pendampingan:</strong> Mulai dari 1 sesi Pemanasan Harian (5–7 menit) setiap hari. Gunakan mode <strong>EN/ID</strong> agar anak terbiasa mendengar istilah Matematika Cambridge sambil memahami maknanya dalam Bahasa Indonesia.`
+            ? `💡 <strong>Saran Pendampingan:</strong> Topik <em>${weakest.u.idName} (${weakest.u.en})</em> saat ini akurasinya ${weakest.pct}%. Coba ulangi kartu <strong>Belajar</strong> bersama anak dengan benda nyata di rumah.`
+            : `💡 <strong>Tip Pendampingan:</strong> Mulai dari 1 sesi Pemanasan Harian (5 soal campuran Math, English & Science) setiap hari. Gunakan mode <strong>EN/ID</strong> agar anak terbiasa mendengar istilah Cambridge sambil memahami maknanya.`
         }
       </div>
 
-      <h3 style="font-family:var(--font-display);margin:0 0 12px;">${t('Progress by Unit', 'Progres per Topik', mode)}</h3>
-      <div class="parent-topic-list">
-        ${UNITS.map((u) => {
-          const s = state.units[u.id] || { stars: 0, correct: 0, answered: 0, sessions: 0 };
-          const pct = s.answered > 0 ? Math.round((s.correct / s.answered) * 100) : 0;
-          return `
-            <div class="parent-topic-row">
-              <div class="parent-topic-head">
-                <span>${u.emoji} ${u.en} <span style="color:var(--ink-muted);font-weight:700;">• ${u.idName}</span></span>
-                <span>${renderStars(s.stars || 0)} &nbsp; ${s.answered ? `${pct}%` : '—'}</span>
-              </div>
-              <div class="mini-bar"><div style="width:${pct}%;background:${u.color};"></div></div>
-            </div>`;
-        }).join('')}
-      </div>
+      ${SUBJECTS.map((sub) => `
+        <h3 class="parent-subject-head">${sub.emoji} ${sub.en} <span style="color:var(--ink-muted);font-size:0.82rem;font-family:var(--font-body);">• ${sub.chip}</span></h3>
+        <div class="parent-topic-list">
+          ${sub.units.map((u) => {
+            const s = state.units[u.id] || { stars: 0, correct: 0, answered: 0, sessions: 0 };
+            const pct = s.answered > 0 ? Math.round((s.correct / s.answered) * 100) : 0;
+            return `
+              <div class="parent-topic-row">
+                <div class="parent-topic-head">
+                  <span>${u.emoji} ${u.en} <span style="color:var(--ink-muted);font-weight:700;">• ${u.idName}</span></span>
+                  <span>${renderStars(s.stars || 0)} &nbsp; ${s.answered ? `${pct}%` : '—'}</span>
+                </div>
+                <div class="mini-bar"><div style="width:${pct}%;background:${u.color};"></div></div>
+              </div>`;
+          }).join('')}
+        </div>
+      `).join('')}
 
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px;padding-top:16px;border-top:2px solid var(--border);">
         <button type="button" class="btn btn-soft btn-sm" id="btn-edit-profile">✏️ ${t('Edit Profile', 'Ubah Profil', mode)}</button>
