@@ -2,6 +2,8 @@
 // Klip tersimpan lokal di perangkat (IndexedDB, dengan migrasi dari
 // localStorage lama) dan tidak pernah diunggah ke mana pun.
 
+import { beginCharacterSpeech, stopCharacterSpeech } from './components.js';
+
 export const FAMILY_CLIPS = [
   { id: 'hello', group: 'Sapaan', label: 'Sapaan pembuka', script: 'Halo [Nama]! Yuk belajar sambil bermain!' },
   { id: 'buddy', group: 'Sapaan', label: 'Sapaan Buddy', script: 'Pelan-pelan aja ya, [Nama], kamu pasti bisa!' },
@@ -117,6 +119,7 @@ export function familyProgress() {
 }
 
 export function stopFamily() {
+  stopCharacterSpeech();
   playToken += 1; // batalkan playback yang masih menunggu IndexedDB
   if (playing) {
     playing.pause();
@@ -148,14 +151,17 @@ export function playFamily(ids, fallback, onEnd) {
   stopFamily();
   const id = list[Math.floor(Math.random() * list.length)];
   const audio = new Audio(cache.get(id));
+  const endSpeech = beginCharacterSpeech();
   playing = audio;
   audio.onended = () => {
     if (playing !== audio) return;
+    endSpeech();
     playing = null;
     onEnd?.();
   };
   const failed = () => {
     if (playing !== audio) return;
+    endSpeech();
     playing = null;
     fallback?.();
   };

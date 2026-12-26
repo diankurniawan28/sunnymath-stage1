@@ -1,5 +1,6 @@
 import { stopFamily } from './family.js';
 import { stopSunny } from './voicepack.js';
+import { beginCharacterSpeech, stopCharacterSpeech } from './components.js';
 // Warm, kid-friendly Web Audio API sound effects (marimba/xylophone)
 // + Smart neural-first Web Speech API TTS (EN & ID)
 // + Optional SpeechRecognition helper for "Say Your Name!"
@@ -244,8 +245,16 @@ export function speak(text, lang = 'en', enabled = true, opts = {}) {
     utter.pitch = 1;
     utter.volume = 1;
 
-    if (typeof opts.onEnd === 'function') utter.onend = opts.onEnd;
-    if (typeof opts.onStart === 'function') utter.onstart = opts.onStart;
+    let endSpeech;
+    utter.onstart = event => {
+      endSpeech = beginCharacterSpeech();
+      if (typeof opts.onStart === 'function') opts.onStart.call(utter, event);
+    };
+    utter.onend = event => {
+      endSpeech?.();
+      if (typeof opts.onEnd === 'function') opts.onEnd.call(utter, event);
+    };
+    utter.onerror = () => endSpeech?.();
 
     window.speechSynthesis.speak(utter);
     return true;
@@ -256,6 +265,7 @@ export function speak(text, lang = 'en', enabled = true, opts = {}) {
 }
 
 export function stopSpeaking() {
+  stopCharacterSpeech();
   stopSunny();
   stopFamily();
   try {

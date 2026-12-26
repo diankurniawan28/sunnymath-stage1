@@ -1,6 +1,6 @@
 import { bi, escapeHtml, t } from './i18n.js';
 import { BUDDIES, getBuddy } from './buddies.js';
-import { mascotSvg, renderBuddySvg } from './components.js';
+import { mascotSvg, reactCharacter, renderBuddySvg } from './components.js';
 import { canListen, listenOnce, stopSpeaking } from './audio.js';
 import { playSunny } from './voicepack.js';
 import { lines } from './lines.js';
@@ -92,7 +92,7 @@ export function createIntro(state, editing = false) {
     root.innerHTML = `<form class="welcome-card intro" novalidate>
       <div class="intro-progress">${text('Step','Langkah')} ${index + 1} / ${steps.length}
         <progress value="${index + 1}" max="${steps.length}"></progress></div>
-      <div class="float" aria-hidden="true">${mascotSvg(step === 'hello' || step === 'ready' ? 'cheer' : 'happy')}</div>
+      <div aria-hidden="true">${mascotSvg(step === 'hello' || step === 'ready' ? 'cheer' : 'happy')}</div>
       ${validName(draft.name) && !['hello','name'].includes(step) ? `<div class="name-hello">${nameGreeting(draft.name, mode)}</div>` : ''}
       <h1 id="intro-question" tabindex="-1" class="welcome-title">${bi(prompt.en, prompt.id, mode)}</h1>
       <div class="speak-group">${mode !== 'en' ? replay('id') : ''}${mode !== 'id' ? replay('en') : ''}</div>
@@ -219,14 +219,16 @@ export function createIntro(state, editing = false) {
     if (step === 'ready') showBuddy(false);
     const choices = root.querySelectorAll('[data-choice], [data-avatar]');
     choices.forEach(b => b.onclick = () => {
+      // Tandai terpilih dulu supaya animasi bicara menempel ke buddy yang baru.
+      choices.forEach(el => el.setAttribute('aria-pressed', String(el === b)));
       if (choice) draft[step] = step === 'age' ? Number(b.dataset.choice) : b.dataset.choice;
       else {
         draft.avatar = b.dataset.avatar;
         blocked = false;
         status.textContent = '';
         showBuddy(true);
+        reactCharacter(b, 'happy');
       }
-      choices.forEach(el => el.setAttribute('aria-pressed', String(el === b)));
       error.textContent = '';
       if (blocked) say();
     });

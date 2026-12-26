@@ -1,7 +1,59 @@
 // Reusable SVG & HTML visual math manipulatives for Cambridge Stage 1
 
+let speechGeneration = 0;
+let speaking = false;
+const reactionTimers = new WeakMap();
+
+function setCharacterSpeech(active) {
+  speaking = active;
+  if (typeof document === 'undefined') return;
+  if (!active) {
+    document.querySelectorAll('.character-3d.is-speaking')
+      .forEach(el => el.classList.remove('is-speaking'));
+    return;
+  }
+  // Yang bicara karakter utamanya saja (buddy aktif / terpilih); bila tidak
+  // ada penanda utama (mis. Sunny di pembuka), semua yang tampil bergerak.
+  const primary = document.querySelectorAll(
+    '#btn-mascot-greet .character-3d, #quiz-mascot .character-3d, ' +
+    '#wardrobe-buddy .character-3d, .avatar-option[aria-pressed="true"] .character-3d'
+  );
+  const targets = primary.length ? primary : document.querySelectorAll('.character-3d');
+  targets.forEach(el => el.classList.add('is-speaking'));
+}
+
+export function beginCharacterSpeech() {
+  const generation = ++speechGeneration;
+  setCharacterSpeech(true);
+  return () => {
+    if (generation === speechGeneration) stopCharacterSpeech();
+  };
+}
+
+export function stopCharacterSpeech() {
+  speechGeneration++;
+  setCharacterSpeech(false);
+}
+
+export function reactCharacter(root, kind) {
+  if (typeof document === 'undefined' || !['happy', 'celebrate', 'encourage'].includes(kind)) return;
+  const target = typeof root === 'string' ? document.querySelector(root) : root;
+  const el = target?.matches?.('.character-3d') ? target : target?.querySelector?.('.character-3d');
+  if (!el) return;
+  clearTimeout(reactionTimers.get(el));
+  el.classList.remove('character-react-happy', 'character-react-celebrate', 'character-react-encourage');
+  void el.offsetWidth;
+  const reaction = `character-react-${kind}`;
+  el.classList.add(reaction);
+  reactionTimers.set(el, setTimeout(() => {
+    el.classList.remove(reaction);
+    reactionTimers.delete(el);
+  }, { happy: 700, celebrate: 900, encourage: 650 }[kind]));
+}
+
 function characterImage(name, fallback, overlay) {
-  return `<span class="hero-mascot character-3d">
+  const id = name.toLowerCase();
+  return `<span class="hero-mascot character-3d character-${id}${speaking ? ' is-speaking' : ''}" data-character="${id}">
     <img src="assets/characters/${name.toLowerCase()}.webp" alt="${name}" loading="lazy" decoding="async"
       onerror="this.parentElement.classList.add('character-fallback')">
     ${fallback}

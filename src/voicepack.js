@@ -3,9 +3,12 @@
 // Suara robot perangkat tetap mati kecuali orang tua mengizinkannya.
 import { SUNNY_FILES, SUNNY_TEXT } from './voicepack-data.js';
 
+import { beginCharacterSpeech, stopCharacterSpeech } from './components.js';
+
 let playing = null;
 
 export function stopSunny() {
+  stopCharacterSpeech();
   if (playing) {
     playing.pause();
     playing = null;
@@ -27,15 +30,18 @@ export function playSunny(keys, fallback, onEnd) {
   stopSunny();
   const key = list[Math.floor(Math.random() * list.length)];
   const audio = new Audio(SUNNY_FILES[key]);
+  const endSpeech = beginCharacterSpeech();
   playing = audio;
   audio.onended = () => {
     if (playing !== audio) return;
+    endSpeech();
     playing = null;
     onEnd?.();
   };
   // A rejected play() from the previous screen must not restart old audio.
   const fail = err => {
     if (playing !== audio) return;
+    endSpeech();
     playing = null;
     fallback?.(err);
   };

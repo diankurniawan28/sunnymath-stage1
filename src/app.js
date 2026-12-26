@@ -12,7 +12,7 @@ import {
   speak,
   stopSpeaking
 } from './audio.js';
-import { renderAnalogClock, renderBuddySvg } from './components.js';
+import { reactCharacter, renderAnalogClock, renderBuddySvg } from './components.js';
 import { createIntro, missingFields, nameGreeting, profileSummary, validName } from './intro.js';
 import { ACCESSORIES, BUDDIES, formatBuddyLine, formatBuddyLineId, getBuddy, isAccessoryUnlocked } from './buddies.js';
 import { UNITS as MATH_UNITS } from './curriculum.js';
@@ -241,7 +241,7 @@ function renderHome() {
   $main.innerHTML = `
     <section class="hero-banner">
       <div class="hero-left">
-        <button type="button" class="mascot-btn float" id="btn-mascot-greet" aria-label="Tap your buddy to greet" title="Tap ${escapeHtml(getBuddy(state.profile.avatar).name)}!">
+        <button type="button" class="mascot-btn" id="btn-mascot-greet" aria-label="Tap your buddy to greet" title="Tap ${escapeHtml(getBuddy(state.profile.avatar).name)}!">
           ${activeBuddySvg('happy')}
         </button>
         <div class="hero-copy">
@@ -320,6 +320,7 @@ function renderHome() {
     }
     if (mascotEl) {
       mascotEl.innerHTML = activeBuddySvg('cheer');
+      reactCharacter(mascotEl, 'happy');
       setTimeout(() => {
         if (mascotEl) mascotEl.innerHTML = activeBuddySvg('happy');
       }, 1500);
@@ -632,6 +633,7 @@ function renderQuiz() {
         const qMascot = document.getElementById('quiz-mascot');
         const qBuddy = document.getElementById('quiz-buddy-msg');
         if (qMascot) qMascot.innerHTML = activeBuddySvg('cheer');
+        reactCharacter(qMascot, 'celebrate');
 
         const isCombo = quiz.combo >= 3;
         if (isCombo) {
@@ -670,6 +672,7 @@ function renderQuiz() {
         quiz.firstTryCorrect = false;
         quiz.combo = 0;
         btn.classList.add('wrong', 'wiggle');
+        reactCharacter(document.getElementById('quiz-mascot'), 'encourage');
         btn.disabled = true;
         playSfx('wrong', state.settings.sound);
 
@@ -738,7 +741,7 @@ function renderResult() {
 
   $main.innerHTML = `
     <section class="result-card">
-      <div class="float" style="width:96px;height:96px;margin:0 auto;">${activeBuddySvg('cheer')}</div>
+      <div style="width:96px;height:96px;margin:0 auto;">${activeBuddySvg('cheer')}</div>
       <h1 style="font-family:var(--font-display);font-size:1.9rem;margin:8px 0 4px;">
         ${r.earnedStars === 3 ? t('Superstar! 🎉', 'Luar Biasa! 🎉', mode) : r.earnedStars === 2 ? t('Great Work! 👏', 'Kerja Bagus! 👏', mode) : t('Nice Try! 💪', 'Usaha Hebat! 💪', mode)}
       </h1>
@@ -775,7 +778,7 @@ function renderStickers() {
   $main.innerHTML = `
     <section class="wardrobe-card">
       <div class="wardrobe-top">
-        <div id="wardrobe-buddy" class="float">${activeBuddySvg('cheer')}</div>
+        <div id="wardrobe-buddy">${activeBuddySvg('cheer')}</div>
         <div style="flex:1;min-width:190px;">
           <h2 style="font-family:var(--font-display);margin:0 0 4px;">${buddy.name} — ${mode === 'id' ? buddy.kindId : buddy.kindEn}</h2>
           <small>${escapeHtml(lines[`buddy-${buddy.name.toLowerCase()}`][audioLanguage()])}</small>
@@ -825,6 +828,7 @@ function renderStickers() {
     playSfx('greet', state.settings.sound);
     playFeature(`buddy-${next.name.toLowerCase()}`);
     renderStickers();
+    reactCharacter('#wardrobe-buddy', 'happy');
   });
 
   $main.querySelectorAll('[data-acc]').forEach((btn) => {
@@ -837,6 +841,7 @@ function renderStickers() {
       launchConfetti(18);
       react(['accessory']);
       renderStickers();
+      reactCharacter('#wardrobe-buddy', 'celebrate');
     });
   });
 }
