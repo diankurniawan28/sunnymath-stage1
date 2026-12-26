@@ -1,10 +1,23 @@
-const CACHE_NAME = 'sunnymath-stage1-v9';
+const CACHE_NAME = 'sunnymath-stage1-v10';
+// 82 klip sinkronisasi terbaru; allSettled supaya satu file gagal tidak
+// menggagalkan instalasi app shell + 331 klip suara.
+const extraVoice = [
+  'intro-hello', 'intro-name', 'intro-grade', 'intro-age', 'intro-ready',
+  'test', 'daily', 'sticker', 'switch', 'done', 'q-word', 'q-blocks', 'q-tens',
+  'q-ten', 'q-left', 'q-sides', 'q-solid', 'q-pattern', 'q-weight', 'q-length',
+  'q-part', 'q-money', 'q-sound', 'q-rhyme', 'q-vocab', 'q-picture', 'q-sentence',
+  'q-cat', 'q-bag', 'q-duck', 'q-living', 'q-plant', 'q-senses', 'q-material', 'q-volume'
+].flatMap(key => [`${key}-id`, `${key}-en`]).concat(
+  ['hello','buddy','good','retry','combo','finish','accessory','q-count','q-missing','q-shape','q-clock','q-total'].map(k => `core-${k}-en`)
+);
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './src/app.js',
+  './src/intro.js',
+  './src/lines.js',
   './src/audio.js',
   './src/family.js',
   './src/buddies.js',
@@ -269,7 +282,10 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map(url => new Request(url, {cache:'reload'}))))
+    caches.open(CACHE_NAME).then(async cache => {
+      await cache.addAll(ASSETS.map(url => new Request(url, {cache:'reload'})));
+      await Promise.allSettled(extraVoice.map(key => cache.add(new Request(`./assets/voice/${key}.mp3`, {cache:'reload'}))));
+    })
   );
   self.skipWaiting();
 });
@@ -322,7 +338,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => Response.error());
     })
   );
 });

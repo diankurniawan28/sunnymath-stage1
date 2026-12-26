@@ -128,7 +128,7 @@ export function stopFamily() {
 // dari yang sudah direkam). Mengembalikan true bila ada klip yang diputar.
 // Tanpa klip, fallback (bila diberikan) dipanggil — pemanggil utama sengaja
 // TIDAK memberi fallback TTS, supaya suara AI tidak bunyi otomatis.
-export function playFamily(ids, fallback) {
+export function playFamily(ids, fallback, onEnd) {
   const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => cache.has(id));
   if (!list.length) {
     // Klip mungkin masih dimuat dari IndexedDB (mis. sapaan sesaat setelah
@@ -138,7 +138,7 @@ export function playFamily(ids, fallback) {
       const token = playToken;
       initFamily().then(() => {
         if (token !== playToken) return;
-        playFamily(ids, fallback);
+        playFamily(ids, fallback, onEnd);
       });
       return true;
     }
@@ -149,11 +149,18 @@ export function playFamily(ids, fallback) {
   const id = list[Math.floor(Math.random() * list.length)];
   const audio = new Audio(cache.get(id));
   playing = audio;
-  audio.onended = () => { if (playing === audio) playing = null; };
-  audio.play().catch(() => {
-    if (playing === audio) playing = null;
-    if (fallback) fallback();
-  });
+  audio.onended = () => {
+    if (playing !== audio) return;
+    playing = null;
+    onEnd?.();
+  };
+  const failed = () => {
+    if (playing !== audio) return;
+    playing = null;
+    fallback?.();
+  };
+  audio.onerror = failed;
+  audio.play().catch(failed);
   return true;
 }
 

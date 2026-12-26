@@ -18,7 +18,7 @@ export function hasSunny(key) {
 
 // Putar satu klip paket (atau variasi acak dari daftar kunci yang tersedia).
 // Mengembalikan true bila klip ditemukan dan mulai diputar.
-export function playSunny(keys, fallback) {
+export function playSunny(keys, fallback, onEnd) {
   const list = (Array.isArray(keys) ? keys : [keys]).filter((k) => hasSunny(k));
   if (!list.length) {
     if (fallback) fallback();
@@ -28,11 +28,19 @@ export function playSunny(keys, fallback) {
   const key = list[Math.floor(Math.random() * list.length)];
   const audio = new Audio(SUNNY_FILES[key]);
   playing = audio;
-  audio.onended = () => { if (playing === audio) playing = null; };
-  audio.play().catch(() => {
-    if (playing === audio) playing = null;
-    if (fallback) fallback();
-  });
+  audio.onended = () => {
+    if (playing !== audio) return;
+    playing = null;
+    onEnd?.();
+  };
+  // A rejected play() from the previous screen must not restart old audio.
+  const fail = err => {
+    if (playing !== audio) return;
+    playing = null;
+    fallback?.(err);
+  };
+  audio.onerror = fail;
+  audio.play().catch(fail);
   return true;
 }
 

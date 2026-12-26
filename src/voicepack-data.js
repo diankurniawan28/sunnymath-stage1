@@ -1,6 +1,8 @@
 // Paket suara Sunny bawaan (dibuat dengan mesin suara Muse, ceria).
 // Rekaman keluarga tetap menimpa paket ini bila ada.
+import { recordingScripts } from './lines.js';
 export const SUNNY_FILES = {
+ ...Object.fromEntries(Object.keys(recordingScripts).map(key => [key, `assets/voice/${key}.mp3`])),
  "core-hello": "assets/voice/core-hello.mp3",
  "core-buddy": "assets/voice/core-buddy.mp3",
  "core-good": "assets/voice/core-good.mp3",

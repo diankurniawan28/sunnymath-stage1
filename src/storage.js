@@ -137,7 +137,7 @@ function yesterdayStr() {
 export function defaultState() {
   return {
     onboarded: false,
-    profile: { name: '', avatar: '🦉', accessory: 'none' },
+    profile: { name: '', grade: null, age: null, avatar: '🦉', accessory: 'none' },
     settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: false, autoSpeakMigrated: true, deviceVoice: false, deviceVoiceMigrated: true },
     streak: 0,
     lastActiveDate: null,
@@ -159,14 +159,14 @@ export function loadState() {
     const settings = { ...defaultState().settings, ...(parsed.settings || {}) };
     // Suara keluarga jadi suara utama: TTS tidak lagi membacakan soal
     // otomatis kecuali orang tua sengaja mengaktifkannya lagi.
-    if (!settings.autoSpeakMigrated) {
+    if (!parsed.settings?.autoSpeakMigrated) {
       settings.autoSpeak = false;
       settings.autoSpeakMigrated = true;
     }
     // Suara robot perangkat (TTS) mati secara bawaan untuk semua pengguna,
     // termasuk pengguna lama: hanya bunyi bila orang tua menyalakannya
     // secara eksplisit di modal Suara & Nama.
-    if (!settings.deviceVoiceMigrated) {
+    if (!parsed.settings?.deviceVoiceMigrated) {
       settings.deviceVoice = false;
       settings.deviceVoiceMigrated = true;
     }

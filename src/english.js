@@ -74,7 +74,7 @@ const MINI_STORIES = [
   {
     story: 'The red cat sits on the soft bed.',
     storyId: 'Kucing merah duduk di atas tempat tidur yang empuk.',
-    qEn: 'Where does the cat sit?',
+    cue: 'q-cat', qEn: 'Where does the cat sit?',
     qId: 'Di mana kucing itu duduk?',
     ans: 'On the bed',
     ansId: 'Di tempat tidur',
@@ -87,7 +87,7 @@ const MINI_STORIES = [
   {
     story: 'Budi has three sweet bananas in his bag.',
     storyId: 'Budi punya tiga pisang manis di dalam tasnya.',
-    qEn: 'What is inside Budi’s bag?',
+    cue: 'q-bag', qEn: 'What is inside Budi’s bag?',
     qId: 'Apa yang ada di dalam tas Budi?',
     ans: 'Bananas',
     ansId: 'Pisang',
@@ -100,7 +100,7 @@ const MINI_STORIES = [
   {
     story: 'The little duck swims in the blue pond.',
     storyId: 'Bebek kecil berenang di kolam biru.',
-    qEn: 'What does the duck do?',
+    cue: 'q-duck', qEn: 'What does the duck do?',
     qId: 'Apa yang dilakukan bebek itu?',
     ans: 'Swims',
     ansId: 'Berenang',
@@ -166,7 +166,7 @@ export const ENGLISH_UNITS = [
           const target = pick(PHONICS_SOUNDS);
           const others = shuffle(PHONICS_SOUNDS.filter((p) => p.letter !== target.letter)).slice(0, 3);
           qs.push({
-            unitId: 'phonics',
+            unitId: 'phonics', cue: 'q-sound',
             promptEn: `Which letter starts the word "${target.word}"?`,
             promptId: `Huruf apa yang mengawali kata "${target.word}" (${target.idWord})?`,
             speakEn: `Which letter starts the word ${target.word}?`,
@@ -186,7 +186,7 @@ export const ENGLISH_UNITS = [
           const right = pick(fam.words.slice(1));
           const wrongs = shuffle(fam.other).slice(0, 3);
           qs.push({
-            unitId: 'phonics',
+            unitId: 'phonics', cue: 'q-rhyme',
             promptEn: `Which word rhymes with "${promptWord}"?`,
             promptId: `Kata mana yang bunyi akhirnya mirip "${promptWord}"?`,
             speakEn: `Which word rhymes with ${promptWord}?`,
@@ -243,7 +243,7 @@ export const ENGLISH_UNITS = [
         const others = shuffle(VOCAB_ITEMS.filter((v) => v.en !== target.en)).slice(0, 3);
         if (i % 2 === 0) {
           qs.push({
-            unitId: 'vocab',
+            unitId: 'vocab', cue: 'q-vocab',
             promptEn: 'What is this in English?',
             promptId: `Apa Bahasa Inggris dari "${target.id}"?`,
             speakEn: 'What is this picture in English?',
@@ -259,7 +259,7 @@ export const ENGLISH_UNITS = [
           });
         } else {
           qs.push({
-            unitId: 'vocab',
+            unitId: 'vocab', cue: 'q-picture',
             promptEn: `Tap the picture for "${target.en}"!`,
             promptId: `Pilih gambar untuk kata "${target.en}"!`,
             speakEn: `Find the ${target.en}.`,
@@ -308,7 +308,7 @@ export const ENGLISH_UNITS = [
           const item = pick(SENTENCE_FIXES);
           const opts = shuffle([item.right, ...item.wrongs]).map((s) => ({ value: s, label: s }));
           qs.push({
-            unitId: 'sentences',
+            unitId: 'sentences', cue: 'q-sentence',
             promptEn: 'Which sentence is written correctly?',
             promptId: 'Kalimat mana yang penulisannya benar?',
             speakEn: 'Which sentence has a capital letter and a full stop?',
@@ -327,7 +327,7 @@ export const ENGLISH_UNITS = [
             ...st.distractors.map((d) => ({ value: d.label, label: d.label, sub: d.sub }))
           ]);
           qs.push({
-            unitId: 'sentences',
+            unitId: 'sentences', cue: st.cue,
             promptEn: st.qEn,
             promptId: st.qId,
             speakEn: `${st.story} ${st.qEn}`,

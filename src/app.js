@@ -1,19 +1,19 @@
 import { playFamily, clearFamily, initFamily, recorder } from './family.js';
-import { playSunny, stopSunny, sunnyKeyForText } from './voicepack.js';
+import { playSunny, sunnyKeyForText } from './voicepack.js';
+import { lines } from './lines.js';
 // SunnyMath — Cambridge Primary Stage 1 Mathematics (Bilingual EN/ID)
 // Main SPA Controller
 
 import {
-  canListen,
   isDeviceVoiceAllowed,
   listVoicesFor,
-  listenOnce,
   playSfx,
   setVoicePrefs,
   speak,
   stopSpeaking
 } from './audio.js';
-import { mascotSvg, renderAnalogClock, renderBuddySvg } from './components.js';
+import { renderAnalogClock, renderBuddySvg } from './components.js';
+import { createIntro, missingFields, profileSummary, validName } from './intro.js';
 import { ACCESSORIES, BUDDIES, formatBuddyLine, formatBuddyLineId, getBuddy, isAccessoryUnlocked } from './buddies.js';
 import { UNITS as MATH_UNITS } from './curriculum.js';
 import { ENGLISH_UNITS } from './english.js';
@@ -30,7 +30,11 @@ const SUBJECTS = [
 const ALL_UNITS = [...MATH_UNITS, ...ENGLISH_UNITS, ...SCIENCE_UNITS];
 
 function generateMixedDaily() {
-  const pickOne = (list) => list[Math.floor(Math.random() * list.length)].generateQuestions(1)[0];
+  const pickOne = list => {
+    const unit = list[Math.floor(Math.random() * list.length)];
+    const questions = unit.generateQuestions(6);
+    return questions[Math.floor(Math.random() * questions.length)];
+  };
   return [
     pickOne(MATH_UNITS),
     pickOne(MATH_UNITS),
@@ -40,7 +44,7 @@ function generateMixedDaily() {
   ];
 }
 
-const AVATARS = BUDDIES.map((b) => ({ emoji: b.id, label: b.name, kindEn: b.kindEn, kindId: b.kindId }));
+
 
 let state = loadState();
 initFamily(); // muat rekaman suara keluarga (IndexedDB) ke cache
@@ -52,7 +56,8 @@ setVoicePrefs({
   deviceVoice: state.settings.deviceVoice === true
 });
 
-let view = state.onboarded ? 'home' : 'welcome';
+let view = state.onboarded && !missingFields(state.profile).length ? 'home' : 'welcome';
+let intro = createIntro(state);
 let activeSubject = 'math';
 let parentUnlocked = false;
 let gateQuestion = null;
@@ -62,22 +67,6 @@ function getChildName() {
   return (state.profile.name || '').trim();
 }
 
-function capitalizeName(raw) {
-  return raw
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
-}
-
-function extractSpokenName(transcript) {
-  if (!transcript) return '';
-  let s = transcript.trim().replace(/[.!?,]+$/g, '');
-  // Strip common intro phrases in ID & EN
-  s = s.replace(/^(halo|hai|hi|hello|nama\s+aku|namaku|nama\s+saya|aku|saya|panggil\s+aku|my\s+name\s+is|i\s+am|i'm|call\s+me)\s+/i, '');
-  return capitalizeName(s);
-}
 
 function timeGreeting(mode = 'both') {
   const h = new Date().getHours();
@@ -111,11 +100,15 @@ function activeBuddySvg(mood = 'happy') {
 
 // Suara utama = rekaman keluarga; bila belum ada, paket suara Sunny bawaan
 // yang ceria langsung aktif. Suara robot perangkat tidak bunyi otomatis.
-function react(ids) {
-  stopSpeaking();
-  stopSunny();
-  if (!state.settings.sound) return;
-  playFamily(ids, () => playSunny(ids.map((id) => `core-${id}`)));
+function audioLanguage() {
+  return state.settings.lang === 'en' ? 'en' : 'id';
+}
+
+function react(ids, after) {
+  const lang = audioLanguage();
+  const keys = lang === 'en' ? `core-${ids[0]}-en` : ids.map(id => `core-${id}`);
+  // Personal recordings override reactions in all modes, not explicit EN lessons.
+  listenHumanFirst({familyIds:ids, sunnyKeys:keys, lang, after});
 }
 
 function deviceVoiceOn() {
@@ -125,31 +118,37 @@ function deviceVoiceOn() {
 // Tombol dengar tanpa suara robot: rekaman keluarga dulu, lalu paket suara
 // Sunny bawaan (klip eksplisit atau cocok teks chip/pelajaran). TTS perangkat
 // hanya bila orang tua menyalakan izinnya di Suara & Nama.
-function listenHumanFirst({ familyIds = null, sunnyKeys = null, text = '', lang = 'id' } = {}) {
+function listenHumanFirst({ familyIds, sunnyKeys, text = '', lang = 'id', after, automatic = false } = {}) {
   stopSpeaking();
-  stopSunny();
   if (!state.settings.sound) return;
-  const keys = sunnyKeys || sunnyKeyForText(text, lang) || `listen-${lang}`;
-  const sunnyOrRobot = () => playSunny(keys, () => {
-    if (deviceVoiceOn() && text) { speak(text, lang, true); return; }
-    playSfx('greet', true);
-  });
-  if (familyIds) playFamily(familyIds, sunnyOrRobot);
-  else sunnyOrRobot();
+  const keys = sunnyKeys || sunnyKeyForText(text, lang);
+  const failed = err => {
+    if (err?.name !== 'NotAllowedError' && text && deviceVoiceOn() && (!automatic || state.settings.autoSpeak === true)) {
+      if (speak(text, lang, true)) return;
+    }
+    after?.();
+  };
+  const fromPack = () => playSunny(keys, failed, after);
+  if (familyIds) playFamily(familyIds, fromPack, after);
+  else fromPack();
 }
 
-function familyInstructionFor(q) {
-  const idText = q.speakId || q.promptId || '';
-  if (/berapa jumlah benda|ada berapa/i.test(idText)) return 'q-count';
-  if (/angka berapa yang hilang/i.test(idText)) return 'q-missing';
-  if (/nama bangun/i.test(idText)) return 'q-shape';
-  if (/jam berapa/i.test(idText)) return 'q-clock';
-  if (/berapa jumlah semuanya|jumlah semuanya/i.test(idText)) return 'q-total';
-  return null;
+function sayQuestion(q, lang, automatic = false) {
+  const core = q.cue?.startsWith('core-');
+  listenHumanFirst({
+    familyIds: core && lang === 'id' ? q.cue.slice(5) : null,
+    sunnyKeys: core && lang === 'id' ? q.cue : `${q.cue}-${lang}`,
+    text: lang === 'en' ? q.speakEn || q.promptEn : q.speakId || q.promptId,
+    lang, automatic
+  });
+}
+
+function playFeature(key, after) {
+  listenHumanFirst({sunnyKeys:`${key}-${audioLanguage()}`, after});
 }
 
 function speakGreet() {
-  react(['hello', 'buddy']);
+  react(['buddy']);
 }
 
 // Active session state
@@ -214,11 +213,14 @@ function syncChrome() {
 }
 
 function navigate(nextView) {
+  if (nextView !== 'welcome' && (!state.onboarded || missingFields(state.profile).length)) return;
+  if (view === 'welcome') intro.leave();
   stopSpeaking();
   recorder(null);
   if (nextView !== 'parent') parentUnlocked = false;
   view = nextView;
   render();
+  if (view === 'home') react(['hello']);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -231,109 +233,12 @@ function renderStars(count) {
 // ---------- Views ----------
 
 function renderWelcome() {
-  const mode = state.settings.lang;
-  const hasMic = canListen();
-  $main.innerHTML = `
-    <section class="welcome-card">
-      <div class="float" style="width:96px;height:96px;margin:0 auto;">${activeBuddySvg('cheer')}</div>
-      <h1 class="welcome-title">Welcome to SunnyMath!</h1>
-      <p class="welcome-sub">Cambridge Primary Stage 1 • Math, English & Science (EN / ID)</p>
-
-      <div style="margin-bottom:10px;font-weight:800;color:var(--ink-soft);">
-        ${t('Pick your buddy', 'Pilih teman belajarmu', mode)}
-      </div>
-      <div class="avatar-picker" id="avatar-picker">
-        ${AVATARS.map(
-          (a) => `
-          <button type="button" class="avatar-option ${state.profile.avatar === a.emoji ? 'selected' : ''}" data-avatar="${a.emoji}">
-            ${renderBuddySvg(a.emoji, state.profile.avatar === a.emoji ? 'cheer' : 'happy', 'none')}
-            <span>${a.label}</span>
-          </button>`
-        ).join('')}
-      </div>
-
-      <div class="name-input-wrap">
-        <label for="kid-name">${t("What's your name? (so Sunny can greet you!)", 'Siapa namamu? (supaya Sunny bisa menyapamu!)', mode)}</label>
-        <div class="name-row">
-          <input id="kid-name" class="text-input" maxlength="20" placeholder="e.g. Aisyah / Budi" value="${escapeHtml(state.profile.name)}" />
-          ${
-            hasMic
-              ? `<button type="button" class="mic-btn" id="btn-mic-name" aria-label="Say your name" title="Say your name / Sebutkan namamu">🎤</button>`
-              : ''
-          }
-        </div>
-        <div id="greet-preview" class="greet-preview" style="display:${getChildName() ? 'block' : 'none'};">
-          ${getChildName() ? `☀️ Halo, <strong>${escapeHtml(getChildName())}</strong>! Senang bertemu denganmu!` : ''}
-        </div>
-      </div>
-
-      <button type="button" class="btn btn-primary" id="btn-start" style="width:100%;max-width:320px;font-size:1.18rem;">
-        🚀 ${t("Let's Learn!", 'Mulai Belajar!', mode)}
-      </button>
-    </section>
-  `;
-
-  const nameInput = document.getElementById('kid-name');
-  const greetPreview = document.getElementById('greet-preview');
-  const updatePreview = (raw) => {
-    const clean = raw.trim();
-    if (!clean) {
-      greetPreview.style.display = 'none';
-      return;
-    }
-    greetPreview.style.display = 'block';
-    greetPreview.innerHTML =
-      mode === 'en'
-        ? `☀️ Hi <strong>${escapeHtml(clean)}</strong>! Nice to meet you!`
-        : `☀️ Halo <strong>${escapeHtml(clean)}</strong>! Senang bertemu denganmu!`;
-  };
-
-  nameInput.addEventListener('input', (e) => updatePreview(e.target.value));
-
-  const micBtn = document.getElementById('btn-mic-name');
-  if (micBtn) {
-    micBtn.addEventListener('click', () => {
-      playSfx('tap', state.settings.sound);
-      micBtn.classList.add('listening');
-      showToast(mode === 'en' ? 'Listening... say your name!' : 'Mendengarkan... sebutkan namamu ya!');
-      listenOnce({
-        lang: mode === 'en' ? 'en-GB' : 'id-ID',
-        onResult: (transcript) => {
-          const picked = extractSpokenName(transcript);
-          if (picked) {
-            nameInput.value = picked;
-            state.profile.name = picked;
-            updatePreview(picked);
-            playSfx('greet', state.settings.sound);
-            react(['hello']);
-          }
-        },
-        onError: () => {
-          showToast(mode === 'en' ? 'Mic not available, type your name!' : 'Mikrofon belum aktif, ketik namamu ya!');
-        },
-        onEnd: () => micBtn.classList.remove('listening')
-      });
-    });
-  }
-
-  $main.querySelectorAll('.avatar-option').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      playSfx('tap', state.settings.sound);
-      state.profile.avatar = btn.dataset.avatar;
-      $main.querySelectorAll('.avatar-option').forEach((b) => b.classList.remove('selected'));
-      btn.classList.add('selected');
-    });
-  });
-
-  document.getElementById('btn-start').addEventListener('click', () => {
-    const val = capitalizeName(nameInput.value);
-    state.profile.name = val;
+  intro.show($main, profile => {
+    state.profile = profile;
     state.onboarded = true;
     saveState(state);
-    playSfx('correct', state.settings.sound);
     launchConfetti(28);
     navigate('home');
-    react(['hello']);
   });
 }
 
@@ -354,10 +259,8 @@ function renderHome() {
         </button>
         <div class="hero-copy">
           <h1>${escapeHtml(mode === 'id' ? g.id : g.en)}</h1>
-          <button type="button" class="speech-bubble" id="btn-bubble-greet">
-            <span>💬 ${escapeHtml(mode === 'en' ? phrase.en : mode === 'id' ? phrase.id : phrase.id)}</span>
-            <span aria-hidden="true">🔊</span>
-          </button>
+          <p id="buddy-fact">${escapeHtml(mode === 'en' ? phrase.en : phrase.id)}</p>
+          <button type="button" class="speech-bubble" id="btn-bubble-greet">🔊 ${t('Hear a greeting','Dengar sapaan',mode)}</button>
         </div>
       </div>
       <div class="hero-cta">
@@ -420,10 +323,10 @@ function renderHome() {
   const onGreetTap = () => {
     buddyLineIdx = (buddyLineIdx + 1) % getBuddyPhrases().length;
     const nextP = getBuddyPhrases()[buddyLineIdx];
-    const bubble = document.getElementById('btn-bubble-greet');
+    const bubble = document.getElementById('buddy-fact');
     const mascotEl = document.getElementById('btn-mascot-greet');
     if (bubble) {
-      bubble.innerHTML = `<span>💬 ${escapeHtml(mode === 'en' ? nextP.en : nextP.id)}</span><span aria-hidden="true">🔊</span>`;
+      bubble.textContent = mode === 'en' ? nextP.en : nextP.id;
       bubble.classList.remove('pop');
       void bubble.offsetWidth;
       bubble.classList.add('pop');
@@ -437,11 +340,12 @@ function renderHome() {
     speakGreet();
   };
   document.getElementById('btn-mascot-greet')?.addEventListener('click', onGreetTap);
-  document.getElementById('btn-bubble-greet')?.addEventListener('click', onGreetTap);
+  document.getElementById('btn-bubble-greet')?.addEventListener('click', () => react(['hello']));
 
   $main.querySelectorAll('[data-subject]').forEach((btn) => {
     btn.addEventListener('click', () => {
       playSfx('tap', state.settings.sound);
+      stopSpeaking();
       activeSubject = btn.dataset.subject;
       renderHome();
     });
@@ -471,6 +375,7 @@ function renderHome() {
 }
 
 function renderLearn() {
+  stopSpeaking();
   const mode = state.settings.lang;
   const u = activeUnit;
   const lesson = u.lessons[lessonIdx];
@@ -541,16 +446,12 @@ function renderLearn() {
         el.classList.add('counted');
         el.dataset.num = String(lessonCounted);
         playSfx('pop', state.settings.sound);
-        if (lessonCounted === items.length) {
-          const nm = getChildName();
-          playSfx('combo', state.settings.sound);
-          launchConfetti(28);
-          react(['good', 'good2', 'good3']);
-        } else {
-          // Angka dibacakan paket suara Sunny yang ceria.
-          stopSunny();
-          playSunny(`num-${mode === 'id' ? 'id' : 'en'}-${lessonCounted}`);
-        }
+        const complete = lessonCounted === items.length;
+        if (complete) launchConfetti(28);
+        listenHumanFirst({
+          sunnyKeys: `num-${audioLanguage()}-${lessonCounted}`,
+          after: complete ? () => react(['good', 'good2', 'good3']) : undefined
+        });
       });
     });
   }
@@ -558,7 +459,8 @@ function renderLearn() {
   // Interactive shapes / phonics / vocab / senses / materials speech buttons
   $main.querySelectorAll('.shape-chip, .phonics-tile').forEach((chip) => {
     chip.addEventListener('click', () => {
-      const useId = mode === 'id';
+      // English vocabulary and phonics model the English word, not its translation.
+      const useId = u.subject !== 'english' && audioLanguage() === 'id';
       listenHumanFirst({
         text: useId ? chip.dataset.speakId : chip.dataset.speakEn,
         lang: useId ? 'id' : 'en'
@@ -575,8 +477,7 @@ function renderLearn() {
       document.getElementById('demo-clock-wrap').innerHTML = renderAnalogClock(h, m, 160);
       const label = m === 30 ? `half past ${h} • Pukul ${h}.30` : `${h} o'clock • Pukul ${h}`;
       document.getElementById('demo-clock-label').textContent = label;
-      stopSunny();
-      playSunny(`clock-${mode === 'id' ? 'id' : 'en'}-${h}${m === 30 ? '-30' : ''}`);
+      listenHumanFirst({sunnyKeys:`clock-${audioLanguage()}-${h}${m === 30 ? '-30' : ''}`});
     });
   });
 
@@ -618,6 +519,7 @@ function startQuiz({ unitId = null, isDaily = false }) {
 }
 
 function renderQuiz() {
+  stopSpeaking();
   const mode = state.settings.lang;
   const q = quiz.questions[quiz.index];
   const nm = getChildName();
@@ -699,36 +601,19 @@ function renderQuiz() {
 
   document.getElementById('btn-quit-quiz').addEventListener('click', () => navigate('home'));
 
-  document.getElementById('q-speak-en')?.addEventListener('click', () =>
-    listenHumanFirst({ sunnyKeys: quiz.unitId ? `topic-${quiz.unitId}-en` : 'listen-en', text: q.speakEn || q.promptEn, lang: 'en' })
-  );
-  document.getElementById('q-speak-id')?.addEventListener('click', () =>
-    listenHumanFirst({
-      familyIds: familyInstructionFor(q),
-      sunnyKeys: familyInstructionFor(q) ? `core-${familyInstructionFor(q)}` : (quiz.unitId ? `topic-${quiz.unitId}-id` : 'listen-id'),
-      text: q.speakId || q.promptId,
-      lang: 'id'
-    })
-  );
-
-  let pendingRead;
-  $main.addEventListener('click', () => clearTimeout(pendingRead), { once: true, capture: true });
-  // Instruksi soal dari rekaman keluarga (mode ID/bilingual). TTS hanya
-  // membacakan soal otomatis bila orang tua sengaja mengaktifkannya.
-  if (state.settings.sound && !quiz.answered) {
-    pendingRead = setTimeout(() => {
-      if (view !== 'quiz' || quiz.questions[quiz.index] !== q || document.getElementById('voice-modal') || quiz.answered) return;
-      const instruction = mode !== 'en' ? familyInstructionFor(q) : null;
-      const autoRead = () => {
-        if (state.settings.autoSpeak !== true || !deviceVoiceOn()) return;
-        if (mode === 'en' || (mode === 'both' && ENGLISH_UNITS.some(u => u.id === q.unitId))) speak(q.speakEn || q.promptEn, 'en', state.settings.sound);
-        else speak(q.speakId || q.promptId, 'id', state.settings.sound);
-      };
-      // Rekaman keluarga dulu, lalu paket Sunny; robot opt-in terakhir.
-      if (instruction) playFamily(instruction, () => playSunny(`core-${instruction}`, autoRead));
-      else autoRead();
-    }, 350);
+  for (const lang of ['en', 'id']) {
+    document.getElementById(`q-speak-${lang}`)?.addEventListener('click', () => sayQuestion(q, lang));
   }
+  // Run in the initiating gesture. A new action cancels both the clip and its continuation.
+  const readCurrent = () => {
+    if (view !== 'quiz' || quiz.questions[quiz.index] !== q || quiz.answered || document.getElementById('voice-modal')) return;
+    const english = mode === 'both' && ENGLISH_UNITS.some(u => u.id === q.unitId);
+    sayQuestion(q, english ? 'en' : audioLanguage(), true);
+  };
+  if (quiz.isDaily && !quiz.introduced) {
+    quiz.introduced = true;
+    playFeature('daily', readCurrent);
+  } else readCurrent();
 
   document.getElementById('btn-hint').addEventListener('click', () => {
     playSfx('tap', state.settings.sound);
@@ -782,7 +667,8 @@ function renderQuiz() {
         if (qBuddy) {
           qBuddy.textContent = mode === 'en' ? praiseEn : praiseId;
         }
-        react(isCombo ? ['combo'] : ['good', 'good2', 'good3']);
+        // The combo recording specifically says three, not four or five.
+        react(quiz.combo === 3 ? ['combo'] : ['good', 'good2', 'good3']);
 
         const isLast = quiz.index >= quiz.questions.length - 1;
         document.getElementById('feedback-slot').innerHTML = `
@@ -851,8 +737,9 @@ function advanceQuiz() {
     navigate('result');
     playSfx('win', state.settings.sound);
     if (res.earnedStars >= 2) launchConfetti(54);
-    const nm = getChildName();
-    react(['finish']);
+    const celebrate = res.newlyUnlocked.length ? () => playFeature('sticker') : undefined;
+    if (res.earnedStars) react(['finish'], celebrate);
+    else playFeature('done', celebrate);
 
   }
 }
@@ -897,7 +784,6 @@ function renderStickers() {
   const mode = state.settings.lang;
   const buddy = getBuddy(state.profile.avatar);
   const curAcc = state.profile.accessory || 'none';
-  const nm = getChildName();
 
   $main.innerHTML = `
     <section class="wardrobe-card">
@@ -949,7 +835,7 @@ function renderStickers() {
     state.profile.avatar = next.id;
     saveState(state);
     playSfx('greet', state.settings.sound);
-    react(['buddy', 'hello']);
+    playFeature('switch');
     renderStickers();
   });
 
@@ -1021,6 +907,7 @@ function renderParent() {
     </div>
 
     <section class="parent-panel">
+      <div class="parent-note">${profileSummary(state.profile, mode)}</div>
       <div class="kpi-row">
         <div class="kpi-box"><div class="kpi-val">${state.totalSessions}</div><div class="kpi-lbl">${t('Sessions', 'Sesi', mode)}</div></div>
         <div class="kpi-box"><div class="kpi-val">${acc}%</div><div class="kpi-lbl">${t('First-Try Acc.', 'Akurasi', mode)}</div></div>
@@ -1066,6 +953,7 @@ function renderParent() {
   document.getElementById('btn-edit-profile').addEventListener('click', () => {
     parentUnlocked = false;
     gateQuestion = null;
+    intro = createIntro(state, true);
     navigate('welcome');
   });
 
@@ -1074,6 +962,8 @@ function renderParent() {
     if (!ok) return;
     clearFamily();
     state = resetState();
+    setVoicePrefs({ deviceVoice:false });
+    intro = createIntro(state);
     parentUnlocked = false;
     gateQuestion = null;
     showToast('Progress reset / Progres direset');
@@ -1187,6 +1077,7 @@ function openVoiceModal() {
   let draftRate = curRate;
 
   const close = () => {
+    stopSpeaking();
     // Batal tanpa simpan: kembalikan gerbang robot ke pengaturan tersimpan.
     setVoicePrefs({ deviceVoice: state.settings.deviceVoice === true });
     backdrop.remove();
@@ -1221,7 +1112,7 @@ function openVoiceModal() {
   syncDeviceVoiceUi();
 
   const applyDraft = () => {
-    const nm = capitalizeName(document.getElementById('vm-name').value);
+    const nm = document.getElementById('vm-name').value.trim();
     const idV = document.getElementById('vm-id-voice').value;
     const enV = document.getElementById('vm-en-voice').value;
     const deviceVoice = deviceVoiceBox.checked;
@@ -1230,17 +1121,29 @@ function openVoiceModal() {
     return { nm, idV, enV, autoS, deviceVoice };
   };
 
-  testIdBtn.addEventListener('click', () => {
-    applyDraft();
-    playFamily('hello', () => playSunny('core-hello'));
-  });
-
-  testEnBtn.addEventListener('click', () => {
-    applyDraft();
-    playSunny('listen-en');
-  });
+  const sample = document.createElement('p');
+  testIdBtn.disabled = testEnBtn.disabled = !state.settings.sound;
+  if (!state.settings.sound) sample.textContent = t('Turn sound on first.', 'Aktifkan suara dahulu.', mode);
+  sample.setAttribute('role', 'status');
+  testEnBtn.parentElement.after(sample);
+  for (const [button, lang] of [[testIdBtn, 'id'], [testEnBtn, 'en']]) {
+    button.addEventListener('click', () => {
+      stopSpeaking();
+      sample.textContent = lines.test[lang];
+      playSunny(`test-${lang}`, () => {
+        sample.textContent = t('Sample unavailable.', 'Contoh suara belum tersedia.', mode);
+      });
+    });
+  }
 
   document.getElementById('vm-save').addEventListener('click', () => {
+    const field = document.getElementById('vm-name');
+    if (!validName(field.value)) {
+      field.setCustomValidity(t('Enter a name.', 'Isi nama dahulu.', mode));
+      field.reportValidity();
+      field.oninput = () => field.setCustomValidity('');
+      return;
+    }
     const { nm, idV, enV, autoS, deviceVoice } = applyDraft();
     state.profile.name = nm;
     state.settings.idVoice = idV;
@@ -1267,13 +1170,16 @@ document.getElementById('btn-voice')?.addEventListener('click', () => {
 
 document.getElementById('btn-home').addEventListener('click', () => {
   playSfx('tap', state.settings.sound);
-  if (state.onboarded) navigate('home');
+  if (view === 'welcome') intro.replay();
+  else if (state.onboarded) navigate('home');
 });
 
 document.getElementById('btn-sound').addEventListener('click', () => {
   state.settings.sound = !state.settings.sound;
   saveState(state);
   syncChrome();
+  if (view === 'welcome') { renderWelcome(); return; }
+  if (state.settings.sound && view === 'home') { react(['hello']); return; }
   if (state.settings.sound) playSfx('tap', true);
   else stopSpeaking();
 });
@@ -1323,3 +1229,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 
 render();
+if (view === 'home') react(['hello']);

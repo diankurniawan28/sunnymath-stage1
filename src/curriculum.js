@@ -124,7 +124,7 @@ export const UNITS = [
           const n = randInt(3, 14);
           const emoji = pick(COUNT_EMOJIS);
           qs.push({
-            unitId: 'counting',
+            unitId: 'counting', cue: 'core-q-count',
             promptEn: `How many ${emoji === '⭐' ? 'stars' : 'items'} are there?`,
             promptId: 'Ada berapa jumlah benda di bawah ini?',
             speakEn: `How many items are there? Count carefully.`,
@@ -142,7 +142,7 @@ export const UNITS = [
           const answer = seq[missingOffset];
           seq[missingOffset] = null;
           qs.push({
-            unitId: 'counting',
+            unitId: 'counting', cue: 'core-q-missing',
             promptEn: 'Which number is missing?',
             promptId: 'Angka berapa yang hilang?',
             speakEn: 'Which number is missing in the sequence?',
@@ -157,7 +157,7 @@ export const UNITS = [
           const n = randInt(2, 16);
           const [wEn, wId] = NUMBER_WORDS[n];
           qs.push({
-            unitId: 'counting',
+            unitId: 'counting', cue: 'q-word',
             promptEn: `Which number is "${wEn}"?`,
             promptId: `Manakah angka "${wId}" (${wEn})?`,
             speakEn: `Which number is ${wEn}?`,
@@ -209,7 +209,7 @@ export const UNITS = [
           const ones = randInt(1, 9);
           const val = tens * 10 + ones;
           qs.push({
-            unitId: 'placevalue',
+            unitId: 'placevalue', cue: 'q-blocks',
             promptEn: 'What number do these blocks show?',
             promptId: 'Angka berapa yang ditunjukkan balok ini?',
             speakEn: 'Count the tens and ones. What number do these blocks show?',
@@ -230,7 +230,7 @@ export const UNITS = [
           const ones = randInt(0, 9);
           const val = tens * 10 + ones;
           qs.push({
-            unitId: 'placevalue',
+            unitId: 'placevalue', cue: 'q-tens',
             promptEn: `How many tens are in ${val}?`,
             promptId: `Ada berapa puluhan pada angka ${val}?`,
             speakEn: `How many tens are in ${val}?`,
@@ -289,7 +289,7 @@ export const UNITS = [
           const a = randInt(1, 9);
           const ans = 10 - a;
           qs.push({
-            unitId: 'addition',
+            unitId: 'addition', cue: 'q-ten',
             promptEn: `Fill the Ten-Frame! ${a} + ? = 10`,
             promptId: `Penuhi bingkai 10! ${a} + ? = 10`,
             speakEn: `How many more to make ten? ${a} plus what equals 10?`,
@@ -306,7 +306,7 @@ export const UNITS = [
           const sum = a + b;
           const emoji = pick(['🍓', '🎈', '🍪', '⭐', '🦆']);
           qs.push({
-            unitId: 'addition',
+            unitId: 'addition', cue: 'core-q-total',
             promptEn: `What is ${a} + ${b}?`,
             promptId: `Berapakah ${a} + ${b}?`,
             speakEn: `What is ${a} plus ${b}?`,
@@ -323,7 +323,7 @@ export const UNITS = [
           const b = randInt(2, 6);
           const sum = a + b;
           qs.push({
-            unitId: 'addition',
+            unitId: 'addition', cue: 'core-q-total',
             promptEn: `${name} has ${a} apples and gets ${b} more. How many altogether?`,
             promptId: `${name} punya ${a} apel, lalu dapat ${b} lagi. Berapa jumlah semuanya?`,
             speakEn: `${name} has ${a} apples and gets ${b} more. How many altogether?`,
@@ -376,7 +376,7 @@ export const UNITS = [
           const left = total - take;
           const emoji = pick(['🎈', '🍪', '⭐', '🌸', '🍓']);
           qs.push({
-            unitId: 'subtraction',
+            unitId: 'subtraction', cue: 'q-left',
             promptEn: `Take away ${take}. How many are left?`,
             promptId: `Ambil ${take}. Berapa sisanya?`,
             speakEn: `What is ${total} minus ${take}? Count how many are left.`,
@@ -392,7 +392,7 @@ export const UNITS = [
           const take = randInt(2, 5);
           const left = total - take;
           qs.push({
-            unitId: 'subtraction',
+            unitId: 'subtraction', cue: 'q-left',
             promptEn: `There are ${total} birds. ${take} fly away. How many remain?`,
             promptId: `Ada ${total} burung. ${take} terbang pergi. Berapa yang tinggal?`,
             speakEn: `There are ${total} birds. ${take} fly away. How many remain?`,
@@ -468,7 +468,7 @@ export const UNITS = [
           const target = pick(SHAPES_DATA);
           const others = shuffle(SHAPES_DATA.filter((s) => s.id !== target.id)).slice(0, 3);
           qs.push({
-            unitId: 'shapes',
+            unitId: 'shapes', cue: 'core-q-shape',
             promptEn: 'What is the name of this shape?',
             promptId: 'Apa nama bangun di bawah ini?',
             speakEn: 'What is the name of this shape?',
@@ -486,7 +486,7 @@ export const UNITS = [
         } else if (type === 1) {
           const target = pick(SHAPES_DATA.filter((s) => s.kind === '2D'));
           qs.push({
-            unitId: 'shapes',
+            unitId: 'shapes', cue: 'q-sides',
             promptEn: `How many straight sides does a ${target.en} have?`,
             promptId: `Ada berapa sisi lurus pada ${target.idName}?`,
             speakEn: `How many straight sides does a ${target.en} have?`,
@@ -501,7 +501,7 @@ export const UNITS = [
           const target = pick(SHAPES_DATA.filter((s) => s.kind === '3D'));
           const others = shuffle(SHAPES_DATA.filter((s) => s.kind === '3D' && s.id !== target.id)).slice(0, 3);
           qs.push({
-            unitId: 'shapes',
+            unitId: 'shapes', cue: 'q-solid',
             promptEn: `Which 3D shape looks like ${target.realEn}?`,
             promptId: `Bangun 3D mana yang mirip dengan ${target.realId}?`,
             speakEn: `Which 3D shape looks like ${target.realEn}?`,
@@ -577,7 +577,7 @@ export const UNITS = [
           const uniq = [...new Set(choices)];
           while (uniq.length < 4) uniq.push(randInt(1, 12));
           qs.push({
-            unitId: 'measure',
+            unitId: 'measure', cue: 'core-q-clock',
             promptEn: 'What time is it?',
             promptId: 'Jam berapa ini?',
             speakEn: isHalf ? 'The long hand is on 6. What half past time is it?' : 'Look at the short red hand. What time is it?',
@@ -609,7 +609,7 @@ export const UNITS = [
           const ansEmoji = full[5];
           const display = [...full.slice(0, 5), null];
           qs.push({
-            unitId: 'measure',
+            unitId: 'measure', cue: 'q-pattern',
             promptEn: 'What comes next in the pattern?',
             promptId: 'Apa gambar berikutnya pada pola ini?',
             speakEn: 'Look at the pattern. What comes next?',
@@ -633,7 +633,7 @@ export const UNITS = [
             ]);
             const heavyOnLeft = Math.random() < 0.5;
             qs.push({
-              unitId: 'measure',
+              unitId: 'measure', cue: 'q-weight',
               promptEn: 'Which one is heavier?',
               promptId: 'Manakah yang lebih berat?',
               speakEn: 'Look at the balance scale. Which one is heavier?',
@@ -657,8 +657,8 @@ export const UNITS = [
           } else {
             const redLong = Math.random() < 0.5;
             qs.push({
-              unitId: 'measure',
-              promptEn: 'Which pencil is longer?',
+              unitId: 'measure', cue: 'q-length',
+              promptEn: 'Which bar is longer?',
               promptId: 'Manakah yang lebih panjang?',
               speakEn: 'Which bar is longer?',
               speakId: 'Manakah pita yang lebih panjang?',
@@ -727,7 +727,7 @@ export const UNITS = [
           const b = randInt(2, 8);
           const whole = a + b;
           qs.push({
-            unitId: 'barmodel',
+            unitId: 'barmodel', cue: 'core-q-total',
             promptEn: `Find the missing whole! ${a} and ${b} make...?`,
             promptId: `Cari totalnya! ${a} dan ${b} menjadi berapa?`,
             speakEn: `Look at the bar model. ${a} and ${b} make what whole number?`,
@@ -743,7 +743,7 @@ export const UNITS = [
           const a = randInt(2, whole - 2);
           const b = whole - a;
           qs.push({
-            unitId: 'barmodel',
+            unitId: 'barmodel', cue: 'q-part',
             promptEn: `Find the missing part! Total is ${whole}.`,
             promptId: `Cari bagian yang hilang! Totalnya ${whole}.`,
             speakEn: `The whole is ${whole} and one part is ${a}. What is the missing part?`,
@@ -768,7 +768,7 @@ export const UNITS = [
           const c = pick(combos);
           const distractors = shuffle([1000, 1500, 2000, 2500, 3000, 3500, 4000, 5000, 6000].filter((v) => v !== c.total)).slice(0, 3);
           qs.push({
-            unitId: 'barmodel',
+            unitId: 'barmodel', cue: 'q-money',
             promptEn: 'How much money altogether?',
             promptId: 'Berapa jumlah uang semuanya?',
             speakEn: 'Count the coins and notes. How much money altogether?',

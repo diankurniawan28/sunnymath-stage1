@@ -2135,3 +2135,27 @@ button:focus-visible, input:focus-visible {
 .clip-row.done{background:rgba(76,195,109,.10);border-radius:12px;padding-left:8px;padding-right:8px}
 .clip-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px}
 .clip-script{font-weight:700;color:var(--ink-soft);font-size:.92rem}
+
+/* Sunny's introduction */
+.welcome-mode .stat-badge,.welcome-mode #btn-voice {display:none}
+.intro {padding:clamp(14px,4vw,32px);margin-top:0}
+.intro-progress,.intro-nav,.intro .speak-group {display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.intro-progress {color:#70510c;font-weight:800;margin-bottom:16px}
+.intro progress {width:45%;accent-color:#199272}
+.intro .welcome-title {font-size:clamp(1.32rem,4vw,1.85rem);line-height:1.23;outline:none;margin:8px auto 16px;max-width:27ch}
+.intro .bi-id {margin-top:6px;font-size:.77em}
+.intro-status,#intro-error {color:#9c361c;font-weight:800;margin:10px auto}
+.intro-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px auto;max-width:380px}
+.intro-options.age {grid-template-columns:repeat(3,minmax(0,1fr))}
+.intro-options button {font-size:1.7rem;min-height:64px}
+.intro [aria-pressed=true] {background:#fff3c4;border-color:#e59b00;box-shadow:0 4px 0 #bb7900}
+.intro .avatar-picker {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.intro .hero-mascot {max-width:100%}
+.intro .name-row input {min-width:0}
+.intro-nav {margin-top:20px}
+.intro-nav button {flex:1;min-width:100px;padding:10px;font-size:1rem}
+.intro h2 {font:600 1.12rem var(--font-display)}
+.intro p,.parent-panel strong,.hero-copy {overflow-wrap:anywhere}
+.intro .name-input-wrap {margin-top:20px}
+.intro .option-btn[aria-pressed=true]:hover {background:#fff3c4;border-color:#e59b00}
+@media(max-width:460px){.intro .avatar-option {padding:7px 2px}.intro .hero-mascot {height:58px}.intro .avatar-option .hero-mascot {height:43px}.intro-nav {gap:8px}.intro-nav button {font-size:.92rem}.question-top {flex-wrap:wrap}.question-prompt {min-width:165px}}

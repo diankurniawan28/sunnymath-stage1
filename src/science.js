@@ -95,7 +95,7 @@ export const SCIENCE_UNITS = [
         if (i % 2 === 0) {
           const item = pick(LIVING_ITEMS);
           qs.push({
-            unitId: 'living',
+            unitId: 'living', cue: 'q-living',
             promptEn: `Is a ${item.en} living or non-living?`,
             promptId: `Apakah ${item.id} (${item.en}) makhluk hidup atau benda mati?`,
             speakEn: `Is a ${item.en} living or non-living?`,
@@ -119,7 +119,7 @@ export const SCIENCE_UNITS = [
           ];
           const target = pick(parts);
           qs.push({
-            unitId: 'living',
+            unitId: 'living', cue: 'q-plant',
             promptEn: 'Which part of the plant is highlighted?',
             promptId: 'Bagian tumbuhan manakah yang ditandai "?"',
             speakEn: 'Which part of the plant has the question mark?',
@@ -173,7 +173,7 @@ export const SCIENCE_UNITS = [
         const target = pick(SENSES);
         const others = shuffle(SENSES.filter((s) => s.id !== target.id)).slice(0, 3);
         qs.push({
-          unitId: 'senses',
+          unitId: 'senses', cue: 'q-senses',
           promptEn: `Which body part helps us ${target.exampleEn}?`,
           promptId: `Bagian tubuh mana untuk ${target.exampleId}?`,
           speakEn: `Which body part helps us ${target.exampleEn}?`,
@@ -231,7 +231,7 @@ export const SCIENCE_UNITS = [
           const target = pick(MATERIALS);
           const others = shuffle(MATERIALS.filter((m) => m.id !== target.id)).slice(0, 3);
           qs.push({
-            unitId: 'materials',
+            unitId: 'materials', cue: 'q-material',
             promptEn: `What material is a ${target.objEn} usually made of?`,
             promptId: `Biasanya ${target.objId} terbuat dari bahan apa?`,
             speakEn: `What material is a ${target.objEn} usually made of?`,
@@ -249,7 +249,7 @@ export const SCIENCE_UNITS = [
         } else {
           const snd = pick(SOUNDS_DATA);
           qs.push({
-            unitId: 'materials',
+            unitId: 'materials', cue: 'q-volume',
             promptEn: `Is a ${snd.en} sound loud or quiet?`,
             promptId: `Apakah suara ${snd.id} itu keras atau pelan?`,
             speakEn: `Is a ${snd.en} sound loud or quiet?`,
