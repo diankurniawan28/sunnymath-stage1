@@ -1,5 +1,14 @@
 // Reusable SVG & HTML visual math manipulatives for Cambridge Stage 1
 
+function characterImage(name, fallback, overlay) {
+  return `<span class="hero-mascot character-3d">
+    <img src="assets/characters/${name.toLowerCase()}.webp" alt="${name}" loading="lazy" decoding="async"
+      onerror="this.parentElement.classList.add('character-fallback')">
+    ${fallback}
+    ${overlay ? `<svg class="character-overlay" viewBox="0 0 100 100" aria-hidden="true">${overlay}</svg>` : ''}
+  </span>`;
+}
+
 export function mascotSvg(mood = 'happy') {
   const mouth =
     mood === 'cheer'
@@ -13,8 +22,8 @@ export function mascotSvg(mood = 'happy') {
       ? `<text x="6" y="24" font-size="16">✨</text><text x="80" y="24" font-size="16">⭐</text>`
       : '';
 
-  return `
-  <svg viewBox="0 0 100 100" class="hero-mascot" role="img" aria-label="Sunny mascot">
+  const fallback = `
+  <svg viewBox="0 0 100 100" class="character-original" role="img" aria-label="Sunny">
     ${sparkles}
     <g fill="#FFB703">
       <circle cx="50" cy="8" r="7"/>
@@ -36,6 +45,7 @@ export function mascotSvg(mood = 'happy') {
     <circle cx="70" cy="55" r="5" fill="#FF8FA3" opacity="0.55"/>
     ${mouth}
   </svg>`;
+  return characterImage('Sunny', fallback, sparkles);
 }
 
 export function renderTenFrame({ a = 0, b = 0, showEmptyHint = false }) {
@@ -463,10 +473,21 @@ export function renderBuddySvg(avatar = '🦉', mood = 'happy', accessory = 'non
       <polygon points="45,56 55,56 50,65" fill="#FFB703" stroke="#C98A00" stroke-width="1.8" stroke-linejoin="round"/>`;
   }
 
-  return `
-  <svg viewBox="0 0 100 100" class="hero-mascot" role="img" aria-label="Learning buddy">
+  // Anchor the original accessories to each portrait's eyes, neck or head.
+  const [name, x, eyesY, neckY, hatY, tilt] = {
+    '🐼': ['Pip', 47, 38, 57, 17, -16],
+    '🦊': ['Finn', 51, 38, 56, 21, 14],
+    '🐰': ['Bibi', 51, 43, 61, 27, 10]
+  }[avatar] || ['Ollie', 53, 36, 53, 19, 12];
+  const gear = accessorySvg(accessory);
+  const fallback = `
+  <svg viewBox="0 0 100 100" class="character-original" role="img" aria-label="${name}">
     ${sparkles}
     ${base}
-    ${accessorySvg(accessory)}
+    ${gear}
   </svg>`;
+  const [y, origin, scale] = accessory === 'glasses' ? [eyesY, 49, 0.85]
+    : accessory === 'scarf' ? [neckY, 81, 0.76] : [hatY, 29, 0.74];
+  const overlay = gear ? `<g transform="translate(${x} ${y}) rotate(${tilt}) scale(${scale}) translate(-50 ${-origin})">${gear}</g>` : '';
+  return characterImage(name, fallback, sparkles + overlay);
 }
