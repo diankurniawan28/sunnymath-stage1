@@ -271,27 +271,52 @@ export function canListen() {
   return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
-export function listenOnce({ lang = 'id-ID', onResult, onError, onEnd } = {}) {
+export function listenOnce({ lang = 'id-ID', normalize = s => s.trim(), onStart, onPreview, onResult, onError, onEnd } = {}) {
   const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  let settled = false;
+  function finish(code, value) {
+    if (settled) return;
+    settled = true;
+    if (code) onError?.(code);
+    else onResult?.(value);
+    onEnd?.();
+  }
   if (!SR) {
-    onError?.('unsupported');
+    finish('unsupported');
     return null;
   }
   try {
     const rec = new SR();
     rec.lang = lang;
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (e) => {
-      const transcript = e.results?.[0]?.[0]?.transcript?.trim() || '';
-      onResult?.(transcript);
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 4;
+    rec.onstart = () => { if (!settled) onStart?.(); };
+    rec.onresult = event => {
+      if (settled) return;
+      const results = Array.from(event.results || []);
+      if (!results.length) return finish('no-speech');
+      // Interim transcripts are previews only. Prefer a usable final name,
+      // even if the first alternative contains only an introductory phrase.
+      const parts = results.map(result => Array.from(result)
+        .map(alt => ({ text: normalize(alt.transcript || ''), score: Number(alt.confidence) || 0 }))
+        .filter(alt => alt.text)
+        .sort((a,b) => b.score - a.score)[0]?.text || '');
+      const value = parts.filter(Boolean).join(' ');
+      if (results.some(result => result.isFinal === false)) {
+        onPreview?.(value);
+        return;
+      }
+      finish(value ? null : 'no-speech', value);
     };
-    rec.onerror = (e) => onError?.(e.error || 'error');
-    rec.onend = () => onEnd?.();
+    rec.onnomatch = () => finish('no-speech');
+    rec.onerror = e => finish(e.error || 'error');
+    rec.onend = () => finish('no-speech');
     rec.start();
     return rec;
   } catch (err) {
-    onError?.(err?.message || 'error');
+    const errors = {NotAllowedError:'not-allowed', SecurityError:'service-not-allowed', NotFoundError:'audio-capture', NotReadableError:'audio-capture', NetworkError:'network', AbortError:'aborted', NotSupportedError:'unsupported'};
+    finish(errors[err?.name] || 'error');
     return null;
   }
 }

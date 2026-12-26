@@ -1,14 +1,14 @@
-const CACHE_NAME = 'sunnymath-stage1-v10';
-// 82 klip sinkronisasi terbaru; allSettled supaya satu file gagal tidak
-// menggagalkan instalasi app shell + 331 klip suara.
+const CACHE_NAME = 'sunnymath-stage1-v11';
+// Optional recordings must not block installation of the offline shell.
 const extraVoice = [
-  'intro-hello', 'intro-name', 'intro-grade', 'intro-age', 'intro-ready',
+  'intro-hello', 'intro-name', 'intro-gender', 'intro-grade', 'intro-age', 'intro-ready',
+  'core-hello-boy', 'core-hello-girl', 'core-hello-neutral',
   'test', 'daily', 'sticker', 'switch', 'done', 'q-word', 'q-blocks', 'q-tens',
   'q-ten', 'q-left', 'q-sides', 'q-solid', 'q-pattern', 'q-weight', 'q-length',
   'q-part', 'q-money', 'q-sound', 'q-rhyme', 'q-vocab', 'q-picture', 'q-sentence',
   'q-cat', 'q-bag', 'q-duck', 'q-living', 'q-plant', 'q-senses', 'q-material', 'q-volume'
 ].flatMap(key => [`${key}-id`, `${key}-en`]).concat(
-  ['hello','buddy','good','retry','combo','finish','accessory','q-count','q-missing','q-shape','q-clock','q-total'].map(k => `core-${k}-en`)
+  ['buddy','good','retry','combo','finish','accessory','q-count','q-missing','q-shape','q-clock','q-total'].map(k => `core-${k}-en`)
 );
 const ASSETS = [
   './',
@@ -150,7 +150,6 @@ const ASSETS = [
   './assets/voice/core-good.mp3',
   './assets/voice/core-good2.mp3',
   './assets/voice/core-good3.mp3',
-  './assets/voice/core-hello.mp3',
   './assets/voice/core-q-clock.mp3',
   './assets/voice/core-q-count.mp3',
   './assets/voice/core-q-missing.mp3',

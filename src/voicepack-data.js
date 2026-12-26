@@ -3,7 +3,6 @@
 import { recordingScripts } from './lines.js';
 export const SUNNY_FILES = {
  ...Object.fromEntries(Object.keys(recordingScripts).map(key => [key, `assets/voice/${key}.mp3`])),
- "core-hello": "assets/voice/core-hello.mp3",
  "core-buddy": "assets/voice/core-buddy.mp3",
  "core-good": "assets/voice/core-good.mp3",
  "core-good2": "assets/voice/core-good2.mp3",
@@ -254,7 +253,11 @@ export const SUNNY_FILES = {
  "listen-en": "assets/voice/listen-en.mp3"
 };
 export const SUNNY_TEXT = {
- "id|halo jagoan! yuk, belajar sambil bermain!": "core-hello",
+ // Gender-specific greetings are selected only by greetingKey(profile.gender),
+ // never by a generic text lookup from another screen.
+ ...Object.fromEntries(Object.entries(recordingScripts)
+   .filter(([key]) => !key.startsWith('core-hello-'))
+   .map(([key, text]) => [`${key.slice(-2)}|${text.toLowerCase().trim()}`, key])),
  "id|pelan-pelan aja ya! kamu pasti bisa! semangat!": "core-buddy",
  "id|hebat sekali! kamu luar biasa!": "core-good",
  "id|wah, tepat! pintar banget!": "core-good2",

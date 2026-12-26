@@ -23,7 +23,7 @@ export const BADGES = [
     id: 'tens-hero',
     emoji: '🧱',
     en: 'Tens & Ones Hero',
-    id_name: 'Jagoan Nilai Tempat',
+    id_name: 'Ahli Nilai Tempat',
     descEn: 'Get 3 stars in Place Value',
     descId: 'Raih 3 bintang di Nilai Tempat'
   },
@@ -55,7 +55,7 @@ export const BADGES = [
     id: 'clock-starter',
     emoji: '⏰',
     en: 'Time & Pattern Pro',
-    id_name: 'Jagoan Waktu & Pola',
+    id_name: 'Ahli Waktu & Pola',
     descEn: 'Get 3 stars in Time & Patterns',
     descId: 'Raih 3 bintang di Waktu & Pola'
   },
@@ -63,7 +63,7 @@ export const BADGES = [
     id: 'barmodel-pro',
     emoji: '📊',
     en: 'Bar Model Pro',
-    id_name: 'Jagoan Bar Model',
+    id_name: 'Ahli Bar Model',
     descEn: 'Get 3 stars in Bar Models & Money',
     descId: 'Raih 3 bintang di Bar Model & Uang'
   },
@@ -137,7 +137,7 @@ function yesterdayStr() {
 export function defaultState() {
   return {
     onboarded: false,
-    profile: { name: '', grade: null, age: null, avatar: '🦉', accessory: 'none' },
+    profile: { name: '', gender: null, grade: null, age: null, avatar: '🦉', accessory: 'none' },
     settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: false, autoSpeakMigrated: true, deviceVoice: false, deviceVoiceMigrated: true },
     streak: 0,
     lastActiveDate: null,

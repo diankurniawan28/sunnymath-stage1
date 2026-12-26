@@ -2,7 +2,8 @@
 // Only new lines are listed here. Existing core-* recordings are Indonesian.
 export const lines = {
   'intro-hello': {id:'Halo! Aku Sunny! Senang sekali bertemu kamu! Di sini kita belajar sambil bermain!', en:'Hello! I’m Sunny! It’s so nice to meet you! Here we learn as we play!'},
-  'intro-name': {id:'Siapa nama kamu? Tulis namamu di bawah ini ya!', en:'What’s your name? Type your name below!'},
+  'intro-name': {id:'Siapa nama kamu? Sebutkan atau tulis namamu ya!', en:'What’s your name? Say it or type it below!'},
+  'intro-gender': {id:'Kamu anak laki-laki atau perempuan?', en:'Are you a boy or a girl?'},
   'intro-grade': {id:'Kamu kelas berapa? Pilih kelasmu!', en:'What grade are you in? Choose your grade!'},
   'intro-age': {id:'Umur kamu berapa tahun? Pilih umurmu!', en:'How old are you? Choose your age!'},
   'intro-ready': {id:'Yeay! Semua siap! Yuk mulai belajar sambil bermain!', en:'Yay! We’re all set! Let’s learn and play!'},
@@ -11,7 +12,9 @@ export const lines = {
   'sticker': {id:'Hore! Ada stiker baru di buku stikermu!', en:'Hooray! There’s a new sticker in your sticker book!'},
   'switch': {id:'Hai! Aku teman belajarmu yang baru!', en:'Hi! I’m your new learning buddy!'},
   'done': {id:'Latihan selesai! Terima kasih sudah mencoba sampai akhir!', en:'You finished the quiz! Thanks for trying all the way to the end!'},
-  'core-hello': {en:'Hello! Let’s learn and play together!'},
+  'core-hello-boy': {id:'Halo, jagoan! Yuk, belajar sambil bermain!', en:'Hello, champ! Let’s learn and play together!'},
+  'core-hello-girl': {id:'Halo, bintang kecil! Yuk, belajar sambil bermain!', en:'Hello, little star! Let’s learn and play together!'},
+  'core-hello-neutral': {id:'Halo, anak hebat! Yuk, belajar sambil bermain!', en:'Hello, superstar! Let’s learn and play together!'},
   'core-buddy': {en:'Take your time. You can do it!'},
   'core-good': {en:'Great work! You got it!'},
   'core-retry': {en:'Good try! Look at the hint and try again.'},
@@ -49,6 +52,10 @@ export const lines = {
   'q-material': {id:'Benda ini biasanya terbuat dari bahan apa?', en:'What material is this usually made of?'},
   'q-volume': {id:'Suaranya keras atau pelan?', en:'Is this sound loud or quiet?'}
 };
+
+export function greetingKey(gender) {
+  return `core-hello-${gender === 'boy' || gender === 'girl' ? gender : 'neutral'}`;
+}
 
 export const recordingScripts = Object.fromEntries(Object.entries(lines).flatMap(([key, translations]) =>
   Object.entries(translations).map(([lang, script]) => [`${key}-${lang}`, script])

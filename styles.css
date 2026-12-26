@@ -2159,3 +2159,16 @@ button:focus-visible, input:focus-visible {
 .intro .name-input-wrap {margin-top:20px}
 .intro .option-btn[aria-pressed=true]:hover {background:#fff3c4;border-color:#e59b00}
 @media(max-width:460px){.intro .avatar-option {padding:7px 2px}.intro .hero-mascot {height:58px}.intro .avatar-option .hero-mascot {height:43px}.intro-nav {gap:8px}.intro-nav button {font-size:.92rem}.question-top {flex-wrap:wrap}.question-prompt {min-width:165px}}
+
+/* Name confirmation and profile choices */
+.intro #btn-mic-name {width:100%;min-height:54px;margin:12px 0;padding:10px;font:600 1.05rem var(--font-display)}
+.intro #btn-mic-name:disabled:not(.listening) {opacity:.6;cursor:default}
+.intro #mic-status {font-size:.94rem;line-height:1.4;text-align:center;color:var(--ink-soft);overflow-wrap:anywhere}
+.name-hello:not(:empty) {margin:12px auto;color:#206344;font:600 1.2rem var(--font-display);text-align:center;overflow-wrap:anywhere}
+.name-hello .bi-id {color:inherit;font-size:1rem}
+.intro-options.gender .option-btn {padding:14px 4px;font-size:1.18rem;overflow-wrap:anywhere}
+.intro-options.gender [aria-hidden] {font-size:2.4rem}
+.intro-options.gender .bi-id {font-size:.9rem;margin:0}
+.intro-options.gender [aria-pressed=true] {border-color:#c88100;background:#fff0b6}
+.hero-copy {min-width:0}
+.hero-copy .speech-bubble {max-width:100%}

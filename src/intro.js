@@ -5,20 +5,49 @@ import { canListen, listenOnce, stopSpeaking } from './audio.js';
 import { playSunny } from './voicepack.js';
 import { lines } from './lines.js';
 
+const genders = ['boy', 'girl'];
+const genderLabels = { boy: ['Boy','Laki-laki'], girl: ['Girl','Perempuan'] };
 const grades = ['TK', '1', '2', '3'];
+
+export function normalizeSpokenName(raw) {
+  const name = String(raw || '').normalize('NFC').trim()
+    .replace(/[.,!?:;…]+/gu, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^(?:hai|halo|hello|hi)(?:\s+|$)/i, '')
+    .replace(/^(?:nama (?:aku|saya|ku)|nama panggilan(?:ku| saya| aku)|namaku|panggil (?:aku|saya)|aku|saya|my name is|my name['’]s|i am|i['’]m|call me)(?:\s+|$)/i, '')
+    .replace(/^(?:adalah|itu)(?:\s+|$)/i, '').trim();
+  if (!/\p{L}/u.test(name)) return '';
+  return name.toLowerCase().replace(/(^|[\s’-]|')\p{L}/gu, part => part.toUpperCase());
+}
+
+const micMessages = {
+  'no-speech': ['I couldn’t hear a name. Try again or type it.', 'Nama belum terdengar. Coba lagi atau ketik namamu.'],
+  'audio-capture': ['The microphone is unavailable or busy. Type your name.', 'Mikrofon tidak tersedia atau sedang dipakai. Ketik namamu, ya.'],
+  'not-allowed': ['Microphone permission is off. Ask an adult or type your name.', 'Izin mikrofon belum diberikan. Minta bantuan orang tua atau ketik namamu.'],
+  'service-not-allowed': ['Speech recognition is blocked. Type your name instead.', 'Layanan pengenal suara diblokir. Ketik namamu saja, ya.'],
+  network: ['Voice recognition needs a connection. Try again or type your name.', 'Koneksi pengenal suara bermasalah. Coba lagi atau ketik namamu.'],
+  unsupported: ['This browser cannot recognise speech. Type your name.', 'Browser ini tidak mendukung pengenalan suara. Ketik namamu, ya.'],
+  aborted: ['Listening stopped. Try again or type your name.', 'Mikrofon berhenti mendengarkan. Coba lagi atau ketik namamu.'],
+  error: ['I couldn’t recognise your name. Try again or type it.', 'Nama belum dikenali. Coba lagi atau ketik namamu.']
+};
+
+export function nameGreeting(name, mode) {
+  const safe = escapeHtml(name); return bi(`Hello, ${safe}!`, `Halo, ${safe}!`, mode);
+}
 const ages = [4, 5, 6, 7, 8, 9];
 export const validName = value => typeof value === 'string' && !!value.trim();
 export function missingFields(profile) {
   const fields = [];
   if (!validName(profile.name)) fields.push('name');
+  if (!genders.includes(profile.gender)) fields.push('gender');
   if (!grades.includes(String(profile.grade))) fields.push('grade');
   if (!ages.includes(Number(profile.age))) fields.push('age');
   return fields;
 }
 
-export function profileSummary({name, grade, age}, mode) {
+export function profileSummary({name, gender, grade, age}, mode) {
+  const genderText = genders.includes(gender) ? ` · ${t(...genderLabels[gender], mode)}` : '';
   const level = grade === 'TK' ? t('Kindergarten', 'TK', mode) : `${t('Grade', 'Kelas', mode)} ${escapeHtml(grade)}`;
-  return `<strong>${escapeHtml(name)}</strong> · ${level} · ${Number(age)} ${t('years old', 'tahun', mode)}
+  return `<strong>${escapeHtml(name)}</strong>${genderText} · ${level} · ${Number(age)} ${t('years old', 'tahun', mode)}
     ${String(grade) === '1' ? '' : `<p>${bi('Lessons are still Stage 1. Grade and age do not change the content.', 'Materi tetap Stage 1. Kelas dan usia tidak mengubah materi.', mode)}</p>`}`;
 }
 
@@ -26,17 +55,23 @@ export function profileSummary({name, grade, age}, mode) {
 export function createIntro(state, editing = false) {
   const draft = { ...state.profile };
   const returning = state.onboarded || validName(draft.name);
-  const steps = editing ? ['name', 'grade', 'age', 'ready'] : returning
-    ? missingFields(draft) : ['hello', 'name', 'grade', 'age', 'ready'];
+  const profileSteps = ['name', 'gender', 'grade', 'age', 'ready'];
+  const steps = editing ? profileSteps : returning ? missingFields(draft) : ['hello', ...profileSteps];
   if (!steps.length) steps.push('ready');
   let index = 0;
   let recognition;
+  let attempt = 0;
+  function stopListening() {
+    attempt++;
+    const active = recognition;
+    recognition = null;
+    active?.abort?.();
+  }
   let events;
   let repeat;
   function leave() {
     events?.abort();
-    recognition?.abort();
-    recognition = null;
+    stopListening();
     repeat = null;
     stopSpeaking();
   }
@@ -50,20 +85,27 @@ export function createIntro(state, editing = false) {
     const last = index === steps.length - 1;
     const text = (en, id) => t(en, id, mode);
     const prompt = lines[`intro-${step}`];
-    const options = step === 'grade' ? grades : ages;
-    const choice = step === 'grade' || step === 'age';
+    const options = { gender:genders, grade:grades, age:ages }[step];
+    const choice = !!options;
+    const optionLabel = v => step === 'gender'
+      ? `<span aria-hidden="true">${v === 'girl' ? '👧' : '👦'}</span>${bi(...genderLabels[v], mode)}` : v;
     const replay = l => `<button type="button" class="speak-btn ${l === 'id' ? 'id-btn' : ''}" data-replay="${l}">🔊 ${l === 'id' ? 'Dengar' : 'Listen'}</button>`;
     root.innerHTML = `<form class="welcome-card intro" novalidate>
       <div class="intro-progress">${text('Step','Langkah')} ${index + 1} / ${steps.length}
         <progress value="${index + 1}" max="${steps.length}"></progress></div>
       <div class="float" aria-hidden="true">${mascotSvg(step === 'hello' || step === 'ready' ? 'cheer' : 'happy')}</div>
+      ${validName(draft.name) && !['hello','name'].includes(step) ? `<div class="name-hello">${nameGreeting(draft.name, mode)}</div>` : ''}
       <h1 id="intro-question" tabindex="-1" class="welcome-title">${bi(prompt.en, prompt.id, mode)}</h1>
       <div class="speak-group">${mode !== 'en' ? replay('id') : ''}${mode !== 'id' ? replay('en') : ''}</div>
       <div class="intro-status" role="status"></div>
       ${step === 'name' ? `<div class="name-input-wrap"><div class="name-row">
         <input id="kid-name" aria-labelledby="intro-question" aria-describedby="intro-error" class="text-input" maxlength="20" required autocomplete="off" placeholder="${text('Nickname','Nama panggilan')}" value="${escapeHtml(draft.name || '')}">
-        ${canListen() ? `<button type="button" class="mic-btn" id="btn-mic-name" aria-label="${text('Say your name','Sebutkan nama')}">🎤</button>` : ''}</div></div>` : ''}
-      ${choice ? `<div class="intro-options ${step}" role="group" aria-labelledby="intro-question">${options.map(v => `<button class="option-btn" type="button" data-choice="${v}" aria-pressed="${String(draft[step]) === String(v)}">${v}</button>`).join('')}</div>` : ''}
+        </div>
+        <button type="button" class="mic-btn" id="btn-mic-name" aria-describedby="mic-status" ${canListen() ? '' : 'disabled'}>🎤 ${text('Say your name','Sebutkan nama')}</button>
+        <div id="mic-status" role="status" aria-live="polite"></div>
+        <div class="name-hello" id="name-preview" aria-live="polite"></div>
+      </div>` : ''}
+      ${choice ? `<div class="intro-options ${step}" role="group" aria-labelledby="intro-question">${options.map(v => `<button class="option-btn" type="button" data-choice="${v}" aria-pressed="${String(draft[step]) === String(v)}">${optionLabel(v)}</button>`).join('')}</div>` : ''}
       ${step === 'ready' ? `<div>${profileSummary(draft, mode)}</div><h2>${text('Pick your buddy','Pilih teman belajarmu')}</h2>
         <div class="avatar-picker">${BUDDIES.map(b => `<button type="button" class="avatar-option" data-avatar="${b.id}" aria-pressed="${draft.avatar === b.id}">${renderBuddySvg(b.id)}<span>${b.name}</span></button>`).join('')}</div>` : ''}
       <div id="intro-error" role="alert"></div>
@@ -86,7 +128,11 @@ export function createIntro(state, editing = false) {
       blocked = false;
       next.textContent = nextLabel;
       status.textContent = '';
-      recognition?.abort();
+      if (recognition) {
+        stopListening();
+        resetMic();
+        micStatus.textContent = text(...micMessages.aborted);
+      }
       stopSpeaking();
       playSunny(`intro-${step}-${l}`, err => {
         if (signal.aborted) return;
@@ -104,22 +150,63 @@ export function createIntro(state, editing = false) {
     document.addEventListener('click', e => {
       if (blocked && !e.target.closest('button')) say();
     }, { signal, capture:true });
-    if (input) input.oninput = () => { draft.name = input.value; error.textContent = ''; };
     const mic = $('#btn-mic-name');
-    if (mic) mic.onclick = () => {
-      stopSpeaking();
-      mic.disabled = true;
-      mic.classList.add('listening');
-      const end = () => { mic.disabled = false; mic.classList.remove('listening'); };
-      recognition = listenOnce({lang: lang === 'en' ? 'en-GB' : 'id-ID',
-        onResult: raw => {
-          if (signal.aborted) return;
-          input.value = raw.replace(/^(?:(?:halo|hai|hello|hi)[, ]+)?(?:nama aku|namaku|nama saya|aku|saya|panggil aku|my name is|i am|i'm|call me)\s+/i,'').replace(/[.!?,]+$/,'').trim().slice(0,20);
-          input.oninput();
-        },
-        onError: code => { end(); if (!signal.aborted && code !== 'aborted') error.textContent = text('Please type your name.', 'Ketik namamu ya.'); }, onEnd:end
-      });
-    };
+    const micStatus = $('#mic-status');
+    function resetMic() {
+      mic.disabled = !canListen();
+      mic.classList.remove('listening');
+      mic.textContent = `🎤 ${text('Say your name','Sebutkan nama')}`;
+    }
+    if (input) {
+      const hint = () => text(...(canListen() ? ['Type your name or tap the microphone.', 'Ketik namamu atau tekan mikrofon.'] : micMessages.unsupported));
+      function preview() {
+        draft.name = input.value;
+        error.textContent = '';
+        $('#name-preview').innerHTML = validName(draft.name) ? nameGreeting(draft.name.trim(), mode) : '';
+      }
+      preview();
+      micStatus.textContent = hint();
+      input.oninput = () => {
+        // A correction typed while the recogniser is running always wins.
+        stopListening();
+        resetMic();
+        micStatus.textContent = hint();
+        preview();
+      };
+      mic.onclick = () => {
+        if (mic.classList.contains('listening')) {
+          stopListening();
+          resetMic();
+          micStatus.textContent = text(...micMessages.aborted);
+          return;
+        }
+        stopSpeaking();
+        stopListening();
+        const session = attempt;
+        const current = () => !signal.aborted && session === attempt;
+        blocked = false;
+        status.textContent = error.textContent = '';
+        mic.classList.add('listening');
+        mic.textContent = `⏹ ${text('Stop listening','Berhenti mendengarkan')}`;
+        const listening = text('Listening… say your name.', 'Mendengarkan… sebutkan namamu.');
+        micStatus.textContent = listening;
+        recognition = listenOnce({
+          onStart: () => { if (current()) micStatus.textContent = listening; },
+          lang: lang === 'en' ? 'en-GB' : 'id-ID', normalize: normalizeSpokenName,
+          onPreview: value => { if (current()) micStatus.textContent = value ? `${listening} ${value}` : listening; },
+          onResult: value => {
+            if (!current() || !validName(value)) return;
+            input.value = value.slice(0, input.maxLength).trim();
+            preview();
+            micStatus.textContent = text('Is that right? You can edit it.', 'Sudah benar? Kalau belum, boleh diperbaiki.');
+          },
+          onError: code => {
+            if (current()) micStatus.textContent = text(...(Object.hasOwn(micMessages, code) ? micMessages[code] : micMessages.error));
+          },
+          onEnd: () => { if (current()) { recognition = null; resetMic(); } }
+        });
+      };
+    }
     const choices = root.querySelectorAll('[data-choice], [data-avatar]');
     choices.forEach(b => b.onclick = () => {
       if (choice) draft[step] = step === 'age' ? Number(b.dataset.choice) : b.dataset.choice;

@@ -1,6 +1,6 @@
 import { playFamily, clearFamily, initFamily, recorder } from './family.js';
 import { playSunny, sunnyKeyForText } from './voicepack.js';
-import { lines } from './lines.js';
+import { greetingKey, lines } from './lines.js';
 // SunnyMath — Cambridge Primary Stage 1 Mathematics (Bilingual EN/ID)
 // Main SPA Controller
 
@@ -13,7 +13,7 @@ import {
   stopSpeaking
 } from './audio.js';
 import { renderAnalogClock, renderBuddySvg } from './components.js';
-import { createIntro, missingFields, profileSummary, validName } from './intro.js';
+import { createIntro, missingFields, nameGreeting, profileSummary, validName } from './intro.js';
 import { ACCESSORIES, BUDDIES, formatBuddyLine, formatBuddyLineId, getBuddy, isAccessoryUnlocked } from './buddies.js';
 import { UNITS as MATH_UNITS } from './curriculum.js';
 import { ENGLISH_UNITS } from './english.js';
@@ -68,22 +68,6 @@ function getChildName() {
 }
 
 
-function timeGreeting(mode = 'both') {
-  const h = new Date().getHours();
-  const name = getChildName();
-  const enName = name ? `, ${name}` : '';
-  const idName = name ? `, ${name}` : '';
-  if (h < 11) {
-    return { en: `Good morning${enName}!`, id: `Selamat pagi${idName}!` };
-  }
-  if (h < 15) {
-    return { en: `Good afternoon${enName}!`, id: `Selamat siang${idName}!` };
-  }
-  if (h < 18) {
-    return { en: `Good afternoon${enName}!`, id: `Selamat sore${idName}!` };
-  }
-  return { en: `Good evening${enName}!`, id: `Selamat malam${idName}!` };
-}
 
 function getBuddyPhrases() {
   const b = getBuddy(state.profile.avatar);
@@ -106,7 +90,9 @@ function audioLanguage() {
 
 function react(ids, after) {
   const lang = audioLanguage();
-  const keys = lang === 'en' ? `core-${ids[0]}-en` : ids.map(id => `core-${id}`);
+  const keys = ids[0] === 'hello'
+    ? `${greetingKey(state.profile.gender)}-${lang}`
+    : lang === 'en' ? `core-${ids[0]}-en` : ids.map(id => `core-${id}`);
   // Personal recordings override reactions in all modes, not explicit EN lessons.
   listenHumanFirst({familyIds:ids, sunnyKeys:keys, lang, after});
 }
@@ -126,6 +112,7 @@ function listenHumanFirst({ familyIds, sunnyKeys, text = '', lang = 'id', after,
     if (err?.name !== 'NotAllowedError' && text && deviceVoiceOn() && (!automatic || state.settings.autoSpeak === true)) {
       if (speak(text, lang, true)) return;
     }
+    if (state.settings.sound) playSfx('greet', true);
     after?.();
   };
   const fromPack = () => playSunny(keys, failed, after);
@@ -244,7 +231,7 @@ function renderWelcome() {
 
 function renderHome() {
   const mode = state.settings.lang;
-  const g = timeGreeting(mode);
+  const greeting = lines[greetingKey(state.profile.gender)];
   const phrase = getBuddyPhrases()[buddyLineIdx % getBuddyPhrases().length];
   const masteredCount = ALL_UNITS.filter((u) => (state.units[u.id]?.stars || 0) >= 3).length;
   const maxStars = ALL_UNITS.length * 3;
@@ -258,9 +245,9 @@ function renderHome() {
           ${activeBuddySvg('happy')}
         </button>
         <div class="hero-copy">
-          <h1>${escapeHtml(mode === 'id' ? g.id : g.en)}</h1>
+          <h1>${nameGreeting(getChildName(), mode)}</h1>
           <p id="buddy-fact">${escapeHtml(mode === 'en' ? phrase.en : phrase.id)}</p>
-          <button type="button" class="speech-bubble" id="btn-bubble-greet">🔊 ${t('Hear a greeting','Dengar sapaan',mode)}</button>
+          <button type="button" class="speech-bubble" id="btn-bubble-greet" aria-label="${t('Hear a greeting','Dengar sapaan',mode)}">🔊 <span>${bi(greeting.en, greeting.id, mode)}</span></button>
         </div>
       </div>
       <div class="hero-cta">
