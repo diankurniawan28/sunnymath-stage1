@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sunnymath-stage1-v4';
+const CACHE_NAME = 'sunnymath-stage1-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './manifest.json',
   './src/app.js',
   './src/audio.js',
+  './src/family.js',
   './src/buddies.js',
   './src/components.js',
   './src/curriculum.js',
@@ -17,7 +18,7 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map(url => new Request(url, {cache:'reload'}))))
   );
   self.skipWaiting();
 });
@@ -25,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith('sunnymath-stage1-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();

@@ -2122,3 +2122,5 @@ button:focus-visible, input:focus-visible {
   height: 52px;
   margin: 0 auto;
 }
+
+.clip-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #bdd6ff}.clip-row strong{flex:1 1 120px}#family p{font-size:.9rem}

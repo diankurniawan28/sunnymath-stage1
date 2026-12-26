@@ -1,3 +1,4 @@
+import { stopFamily } from './family.js';
 // Warm, kid-friendly Web Audio API sound effects (marimba/xylophone)
 // + Smart neural-first Web Speech API TTS (EN & ID)
 // + Optional SpeechRecognition helper for "Say Your Name!"
@@ -118,7 +119,6 @@ function scoreVoice(voice, targetLang) {
   if (targetLang === 'id') {
     if (lang === 'id-id' || lang === 'id_id') score += 50;
     else if (lang.startsWith('id')) score += 40;
-    else if (lang.startsWith('ms')) score += 10; // Malay fallback only last resort
     else return -1000;
 
     if (name.includes('google')) score += 45;
@@ -158,7 +158,7 @@ export function listVoicesFor(lang = 'en') {
   const all = refreshVoices();
   return all
     .map((v) => ({ voice: v, score: scoreVoice(v, lang) }))
-    .filter((x) => x.score > 0)
+    .filter((x) => x.score > -1000)
     .sort((a, b) => b.score - a.score)
     .map((x) => x.voice);
 }
@@ -179,22 +179,13 @@ export function cleanSpeechText(raw, lang = 'en') {
   if (!raw) return '';
   let s = String(raw);
 
-  // Replace math operators with natural spoken words
-  if (lang === 'id') {
-    s = s
-      .replace(/−|-/g, ' dikurangi ')
-      .replace(/\+/g, ' ditambah ')
-      .replace(/×/g, ' kali ')
-      .replace(/=/g, ' sama dengan ')
-      .replace(/\?/g, ' berapa ');
-  } else {
-    s = s
-      .replace(/−/g, ' minus ')
-      .replace(/\+/g, ' plus ')
-      .replace(/×/g, ' times ')
-      .replace(/=/g, ' equals ')
-      .replace(/\bRp\s*/gi, 'Rupiah ');
-  }
+  const id = lang === 'id';
+  s = s.replace(/\bRp\s*([\d.]*\d)/gi, (_, amount) => `${amount.replaceAll('.', '')} rupiah`)
+    .replace(/(\d)\s*[-−]\s*(?=\d|\?)/g, id ? '$1 dikurangi ' : '$1 minus ')
+    .replace(/\+/g, id ? ' ditambah ' : ' plus ')
+    .replace(/×/g, id ? ' kali ' : ' times ')
+    .replace(/=/g, id ? ' sama dengan ' : ' equals ')
+    .replace(/(ditambah|dikurangi|sama dengan|plus|minus|equals)\s*\?/gi, id ? '$1 berapa' : '$1 what');
 
   // Remove emojis & pictographs so voices don't say "sparkles" or "red apple emoji"
   try {
@@ -222,6 +213,7 @@ export function speak(text, lang = 'en', enabled = true, opts = {}) {
     const cleaned = cleanSpeechText(text, lang);
     if (!cleaned) return;
     if (!opts.queue) {
+      stopFamily();
       window.speechSynthesis.cancel();
     }
 
@@ -234,10 +226,8 @@ export function speak(text, lang = 'en', enabled = true, opts = {}) {
       utter.lang = lang === 'id' ? 'id-ID' : 'en-GB';
     }
 
-    // Slightly brighter, warmer tone for kids (never flat monotone or robotic slow)
-    const baseRate = opts.rate || speechRatePref;
-    utter.rate = lang === 'id' ? Math.min(1.06, baseRate + 0.02) : baseRate;
-    utter.pitch = opts.pitch || (lang === 'id' ? 1.08 : 1.12);
+    utter.rate = opts.rate || speechRatePref;
+    utter.pitch = 1;
     utter.volume = 1;
 
     if (typeof opts.onEnd === 'function') utter.onend = opts.onEnd;
@@ -250,6 +240,7 @@ export function speak(text, lang = 'en', enabled = true, opts = {}) {
 }
 
 export function stopSpeaking() {
+  stopFamily();
   try {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();

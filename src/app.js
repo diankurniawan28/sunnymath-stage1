@@ -1,3 +1,4 @@
+import { playFamily, clearFamily, recorder } from './family.js';
 // SunnyMath — Cambridge Primary Stage 1 Mathematics (Bilingual EN/ID)
 // Main SPA Controller
 
@@ -104,17 +105,16 @@ function activeBuddySvg(mood = 'happy') {
   return renderBuddySvg(state.profile.avatar || '🦉', mood, state.profile.accessory || 'none');
 }
 
-function speakGreet(modeOverride = null) {
-  const mode = modeOverride || state.settings.lang;
-  const b = getBuddy(state.profile.avatar);
-  const g = timeGreeting(mode);
-  const phrase = getBuddyPhrases()[buddyLineIdx % getBuddyPhrases().length];
-  playSfx('greet', state.settings.sound);
-  if (mode === 'en') {
-    speak(`${g.en} ${phrase.en}`, 'en', state.settings.sound, { pitch: b.pitch });
-  } else {
-    speak(`${g.id} ${phrase.id}`, 'id', state.settings.sound, { pitch: b.pitch });
-  }
+function react(id, en, ind) {
+  stopSpeaking();
+  if (!state.settings.sound) return;
+  const english = state.settings.lang === 'en';
+  playFamily(id, () => speak(english ? en : ind, english ? 'en' : 'id'));
+}
+
+function speakGreet() {
+  const phrase = getBuddyPhrases()[buddyLineIdx];
+  react('hello', phrase.en, phrase.id);
 }
 
 // Active session state
@@ -180,6 +180,8 @@ function syncChrome() {
 
 function navigate(nextView) {
   stopSpeaking();
+  recorder(null);
+  if (nextView !== 'parent') parentUnlocked = false;
   view = nextView;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -299,16 +301,10 @@ function renderWelcome() {
     saveState(state);
     playSfx('correct', state.settings.sound);
     launchConfetti(28);
-    if (state.settings.autoSpeak !== false) {
-      speak(
-        mode === 'en'
-          ? `Yay! Hello ${val || 'friend'}! I am Sunny. Let's learn and play together!`
-          : `Hore! Halo ${val || 'teman kecil'}! Aku Sunny. Ayo belajar sambil bermain bersama!`,
-        mode === 'en' ? 'en' : 'id',
-        state.settings.sound
-      );
-    }
     navigate('home');
+    if (state.settings.autoSpeak !== false) {
+      react('hello', `Hi, ${val || 'friend'}! Let's play together!`, `Halo, ${val || 'teman kecil'}! Yuk, kita main!`);
+    }
   });
 }
 
@@ -629,7 +625,7 @@ function renderQuiz() {
       <div class="quiz-buddy-row">
         <div id="quiz-mascot">${activeBuddySvg('think')}</div>
         <div class="buddy-chip" id="quiz-buddy-msg">
-          ${escapeHtml(getBuddy(state.profile.avatar).name)}: ${nm ? (mode === 'en' ? `You've got this, ${nm}! Listen & tap!` : `Semangat, ${nm}! Dengar dan pilih ya!`) : t('Take your time! Tap speaker to listen.', 'Pelan-pelan ya! Tekan speaker untuk mendengar.', mode)}
+          ${escapeHtml(getBuddy(state.profile.avatar).name)}: ${nm ? (mode === 'en' ? `You've got this, ${escapeHtml(nm)}! Listen & tap!` : `Semangat, ${escapeHtml(nm)}! Dengar dan pilih ya!`) : t('Take your time! Tap speaker to listen.', 'Pelan-pelan ya! Tekan speaker untuk mendengar.', mode)}
         </div>
       </div>
 
@@ -685,11 +681,13 @@ function renderQuiz() {
     speak(q.speakId || q.promptId, 'id', state.settings.sound)
   );
 
+  let pendingRead;
+  $main.addEventListener('click', () => clearTimeout(pendingRead), { once: true, capture: true });
   // Gentle auto-read when a new question opens (respects Voice Settings toggle)
   if (state.settings.autoSpeak !== false && state.settings.sound && !quiz.answered) {
-    setTimeout(() => {
-      if (view === 'quiz' && !quiz.answered) {
-        if (mode === 'en') speak(q.speakEn || q.promptEn, 'en', state.settings.sound);
+    pendingRead = setTimeout(() => {
+      if (view === 'quiz' && quiz.questions[quiz.index] === q && !document.getElementById('voice-modal') && !quiz.answered) {
+        if (mode === 'en' || (mode === 'both' && ENGLISH_UNITS.some(u => u.id === q.unitId))) speak(q.speakEn || q.promptEn, 'en', state.settings.sound);
         else speak(q.speakId || q.promptId, 'id', state.settings.sound);
       }
     }, 220);
@@ -747,7 +745,7 @@ function renderQuiz() {
         if (qBuddy) {
           qBuddy.textContent = mode === 'en' ? praiseEn : praiseId;
         }
-        speak(mode === 'en' ? praiseEn : praiseId, mode === 'en' ? 'en' : 'id', state.settings.sound, { pitch: buddy.pitch });
+        react('good', praiseEn, praiseId);
 
         const isLast = quiz.index >= quiz.questions.length - 1;
         document.getElementById('feedback-slot').innerHTML = `
@@ -771,7 +769,7 @@ function renderQuiz() {
         const tryId = formatBuddyLineId(buddy.tryAgain[0].id, nm);
         const qBuddy = document.getElementById('quiz-buddy-msg');
         if (qBuddy) qBuddy.textContent = mode === 'en' ? tryEn : tryId;
-        speak(mode === 'en' ? tryEn : tryId, mode === 'en' ? 'en' : 'id', state.settings.sound, { pitch: buddy.pitch });
+        react('retry', tryEn, tryId);
 
         quiz.hintShown = true;
         document.getElementById('hint-slot').innerHTML = `
@@ -813,18 +811,12 @@ function advanceQuiz() {
       unit: quiz.unit,
       isDaily: quiz.isDaily
     };
+    navigate('result');
     playSfx('win', state.settings.sound);
     if (res.earnedStars >= 2) launchConfetti(54);
     const nm = getChildName();
-    speak(
-      state.settings.lang === 'en'
-        ? `Amazing job${nm ? `, ${nm}` : ''}! You earned ${res.earnedStars} stars!`
-        : `Luar biasa${nm ? `, ${nm}` : ''}! Kamu dapat ${res.earnedStars} bintang!`,
-      state.settings.lang === 'en' ? 'en' : 'id',
-      state.settings.sound
-    );
-    syncChrome();
-    navigate('result');
+    react('finish', `Well done${nm ? `, ${nm}` : ''}! You finished the quiz!`, `Hebat${nm ? `, ${nm}` : ''}! Latihannya sudah selesai!`);
+
   }
 }
 
@@ -1009,6 +1001,7 @@ function renderParent() {
         <div class="kpi-box"><div class="kpi-val">🔥 ${state.streak}</div><div class="kpi-lbl">${t('Day Streak', 'Hari Beruntun', mode)}</div></div>
       </div>
 
+      <section id="family" class="learn-tip"></section>
       <div class="parent-note">
         ${
           weakest
@@ -1042,6 +1035,7 @@ function renderParent() {
     </section>
   `;
 
+  recorder(document.getElementById('family'), mode === 'en', stopSpeaking);
   document.getElementById('btn-edit-profile').addEventListener('click', () => {
     parentUnlocked = false;
     gateQuestion = null;
@@ -1049,8 +1043,9 @@ function renderParent() {
   });
 
   document.getElementById('btn-reset').addEventListener('click', () => {
-    const ok = window.confirm('Reset all stars, stickers, and progress? / Hapus semua bintang dan progres belajar?');
+    const ok = window.confirm('Delete recordings and progress? / Hapus rekaman dan progres belajar?');
     if (!ok) return;
+    clearFamily();
     state = resetState();
     parentUnlocked = false;
     gateQuestion = null;
@@ -1117,7 +1112,7 @@ function openVoiceModal() {
       <div class="field-group">
         <label for="vm-id-voice">🇮🇩 ${t('Indonesian Voice', 'Suara Bahasa Indonesia', mode)}</label>
         <select id="vm-id-voice" class="select-input">
-          <option value="">✨ Auto (Best natural voice)</option>
+          <option value="">Auto</option>
           ${idVoices.map((v) => `<option value="${escapeHtml(v.name)}" ${state.settings.idVoice === v.name ? 'selected' : ''}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('')}
         </select>
       </div>
@@ -1125,7 +1120,7 @@ function openVoiceModal() {
       <div class="field-group">
         <label for="vm-en-voice">🇬🇧 ${t('English Voice', 'Suara Bahasa Inggris', mode)}</label>
         <select id="vm-en-voice" class="select-input">
-          <option value="">✨ Auto (Best natural voice)</option>
+          <option value="">Auto</option>
           ${enVoices.map((v) => `<option value="${escapeHtml(v.name)}" ${state.settings.enVoice === v.name ? 'selected' : ''}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('')}
         </select>
       </div>
@@ -1150,11 +1145,12 @@ function openVoiceModal() {
         <button type="button" class="btn btn-leaf btn-sm" id="vm-save" style="flex:1.2;">💾 ${t('Save', 'Simpan', mode)}</button>
       </div>
       <p style="font-size:0.75rem;color:var(--ink-muted);margin:12px 0 0;line-height:1.35;">
-        💡 Kualitas suara paling natural (seperti <em>Google Bahasa Indonesia</em> / <em>Samantha</em> / <em>Natural</em>) tersedia saat dibuka di <strong>Chrome Android</strong>, <strong>Safari iOS</strong>, atau <strong>Edge</strong>.
+        ${t('Device voices vary. For recorded greetings and feedback, go to Parents → Family voice.', 'Untuk merekam sapaan dan pujian sendiri, buka Orang Tua → Suara keluarga.', mode)}
       </p>
     </div>
   `;
 
+  stopSpeaking();
   document.body.appendChild(backdrop);
   let draftRate = curRate;
 
@@ -1202,7 +1198,7 @@ function openVoiceModal() {
     playSfx('correct', state.settings.sound);
     showToast(nm ? `Saved! Hi, ${nm}! ☀️` : 'Voice settings saved!');
     close();
-    render();
+    if (view !== 'quiz' || !quiz.answered) render();
   });
 }
 
@@ -1228,6 +1224,8 @@ document.getElementById('btn-sound').addEventListener('click', () => {
 
 document.querySelectorAll('.lang-pill').forEach((btn) => {
   btn.addEventListener('click', () => {
+    if (view === 'quiz' && quiz.answered) return;
+    stopSpeaking();
     state.settings.lang = btn.dataset.lang;
     saveState(state);
     playSfx('tap', state.settings.sound);
