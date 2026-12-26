@@ -522,7 +522,9 @@ function renderLearn() {
           playSfx('combo', state.settings.sound);
           launchConfetti(28);
           react(['good', 'good2', 'good3']);
-        } else {
+        } else if (state.settings.autoSpeak === true) {
+          // Angka cukup tampil di benda + efek pop; suara perangkat hanya
+          // bila orang tua sengaja mengaktifkan baca-otomatis.
           speak(String(lessonCounted), mode === 'id' ? 'id' : 'en', state.settings.sound);
         }
       });
@@ -550,7 +552,7 @@ function renderLearn() {
       const say = m === 30
         ? (mode === 'id' ? `Pukul ${h} lewat 30 menit` : `half past ${h}`)
         : (mode === 'id' ? `Pukul ${h}` : `${h} o'clock`);
-      speak(say, mode === 'id' ? 'id' : 'en', state.settings.sound);
+      if (state.settings.autoSpeak === true) speak(say, mode === 'id' ? 'id' : 'en', state.settings.sound);
     });
   });
 
@@ -688,11 +690,14 @@ function renderQuiz() {
     pendingRead = setTimeout(() => {
       if (view !== 'quiz' || quiz.questions[quiz.index] !== q || document.getElementById('voice-modal') || quiz.answered) return;
       const instruction = mode !== 'en' ? familyInstructionFor(q) : null;
-      if (instruction && playFamily(instruction)) return;
-      if (state.settings.autoSpeak === true) {
+      const autoRead = () => {
+        if (state.settings.autoSpeak !== true) return;
         if (mode === 'en' || (mode === 'both' && ENGLISH_UNITS.some(u => u.id === q.unitId))) speak(q.speakEn || q.promptEn, 'en', state.settings.sound);
         else speak(q.speakId || q.promptId, 'id', state.settings.sound);
-      }
+      };
+      // Rekaman keluarga dulu; TTS opt-in hanya bila klip tidak ada/gagal putar.
+      if (instruction) playFamily(instruction, autoRead);
+      else autoRead();
     }, 350);
   }
 

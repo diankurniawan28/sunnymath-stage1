@@ -30,6 +30,8 @@ const cache = new Map(); // id -> object URL / data URL siap putar
 let playing = null;
 let cancelRecording = null;
 let initPromise = null;
+let initSettled = false;
+let playToken = 0;
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -102,7 +104,7 @@ export function initFamily() {
       }
       cache.set(id, legacy);
     }
-  })();
+  })().finally(() => { initSettled = true; });
   return initPromise;
 }
 
@@ -115,6 +117,7 @@ export function familyProgress() {
 }
 
 export function stopFamily() {
+  playToken += 1; // batalkan playback yang masih menunggu IndexedDB
   if (playing) {
     playing.pause();
     playing = null;
@@ -128,6 +131,17 @@ export function stopFamily() {
 export function playFamily(ids, fallback) {
   const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => cache.has(id));
   if (!list.length) {
+    // Klip mungkin masih dimuat dari IndexedDB (mis. sapaan sesaat setelah
+    // reload): tunggu init selesai, baru putuskan fallback. stopFamily()
+    // (navigasi/tombol speaker) membatalkan playback tertunda ini.
+    if (!initSettled) {
+      const token = playToken;
+      initFamily().then(() => {
+        if (token !== playToken) return;
+        playFamily(ids, fallback);
+      });
+      return true;
+    }
     if (fallback) fallback();
     return false;
   }
@@ -161,6 +175,7 @@ async function saveClip(id, blob) {
 }
 
 async function deleteClip(id) {
+  stopFamily();
   try {
     const db = await openDb();
     await tx(db, 'readwrite', (s) => s.delete(id));
@@ -207,16 +222,21 @@ async function importPack(pack) {
   if (!pack || pack.kind !== 'family-voice-pack' || typeof pack.clips !== 'object') {
     throw new Error('invalid pack');
   }
-  let count = 0;
+  // Validasi + dekode SEMUA klip dulu, supaya paket rusak tidak
+  // menimpa sebagian rekaman lama. Klip 8 detik jauh di bawah batas ini.
+  const decoded = [];
   for (const [id, entry] of Object.entries(pack.clips)) {
     if (!CLIP_IDS.has(id) || !entry || typeof entry.data !== 'string') continue;
-    if (!entry.data.startsWith('data:audio/')) continue;
+    if (!entry.data.startsWith('data:audio/') || entry.data.length > 3_000_000) {
+      throw new Error('invalid clip');
+    }
     const blob = await dataUrlToBlob(entry.data);
-    await saveClip(id, blob);
-    count += 1;
+    if (!blob.size || blob.size > 2_000_000) throw new Error('invalid clip');
+    decoded.push([id, blob]);
   }
-  if (!count) throw new Error('no clips');
-  return count;
+  if (!decoded.length) throw new Error('no clips');
+  for (const [id, blob] of decoded) await saveClip(id, blob);
+  return decoded.length;
 }
 
 function pickMimeType() {
@@ -257,6 +277,7 @@ export function recorder(panel, en, silence, childName = '') {
   box.className = 'clips';
   panel.append(title, intro, progressWrap, tools, status, box);
 
+  let recordingActive = false;
   const supported = !!(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
   if (!supported) {
     status.textContent = text(
@@ -347,7 +368,9 @@ export function recorder(panel, en, silence, childName = '') {
       }
       if (has) {
         row.append(makeButton(text('▶ Listen', '▶ Dengar'), () => {
-          if (!playFamily(clip.id)) status.textContent = text('Cannot play this clip.', 'Klip ini gagal diputar.');
+          playFamily(clip.id, () => {
+            status.textContent = text('Cannot play this clip on this device.', 'Klip ini gagal diputar di perangkat ini.');
+          });
         }));
         row.append(makeButton(text('Delete', 'Hapus'), async () => {
           await deleteClip(clip.id);
@@ -372,7 +395,9 @@ export function recorder(panel, en, silence, childName = '') {
       stream?.getTracks().forEach((t) => t.stop());
     };
     const finish = (msg) => {
+      recordingActive = false;
       release();
+      panel.querySelectorAll('button').forEach((el) => { el.disabled = false; });
       if (!cancelled) {
         cancelRecording = null;
         status.textContent = msg;
@@ -383,8 +408,9 @@ export function recorder(panel, en, silence, childName = '') {
       'Could not record. Check microphone permission and storage.',
       'Gagal merekam. Cek izin mikrofon dan ruang penyimpanan.'
     ));
-    cancelRecording = () => { cancelled = true; release(); };
-    box.querySelectorAll('button').forEach((el) => { el.disabled = true; });
+    cancelRecording = () => { cancelled = true; recordingActive = false; release(); };
+    recordingActive = true;
+    panel.querySelectorAll('button').forEach((el) => { el.disabled = true; });
     status.textContent = text('Allow microphone access…', 'Izinkan mikrofon…');
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -425,6 +451,6 @@ export function recorder(panel, en, silence, childName = '') {
   }
 
   // Pastikan klip lama selesai dimuat sebelum menggambar statusnya.
-  initFamily().then(() => { if (panel.isConnected) draw(); });
+  initFamily().then(() => { if (panel.isConnected && !recordingActive) draw(); });
   draw();
 }
