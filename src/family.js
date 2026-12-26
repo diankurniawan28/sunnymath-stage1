@@ -256,8 +256,8 @@ export function recorder(panel, en, silence, childName = '') {
   title.textContent = `🎙️ ${text('Family Voice Studio', 'Studio Rekam Suara Keluarga')}`;
   const intro = document.createElement('p');
   intro.textContent = text(
-    'Record these short lines in your own voice — they become the main voice your child hears, instead of the stiff device voice. Clips stay on this device only. Scripts are in Indonesian; in English mode the same family clips play for greetings and feedback, and speaker buttons play these recordings instead of the robot device voice.',
-    'Rekam kalimat pendek ini dengan suara Ayah/Bunda sendiri — rekaman inilah yang jadi suara utama yang didengar anak, menggantikan suara perangkat yang kaku. Sebut nama anak di tempat bertanda [Nama]. Rekaman hanya tersimpan di perangkat ini.'
+    'The cheerful Sunny voice pack is already active. Record these short lines in your own voice to override it — your recordings become the voice your child hears. Clips stay on this device only.',
+    'Paket suara Sunny yang ceria sudah aktif. Rekam kalimat pendek ini dengan suara Ayah/Bunda sendiri untuk menimpanya — rekaman Ayah/Bunda yang akan didengar anak. Sebut nama anak di tempat bertanda [Nama]. Rekaman hanya tersimpan di perangkat ini.'
   );
   const progressWrap = document.createElement('div');
   progressWrap.className = 'family-progress';

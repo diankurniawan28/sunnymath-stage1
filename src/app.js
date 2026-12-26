@@ -1,4 +1,5 @@
 import { playFamily, clearFamily, initFamily, recorder } from './family.js';
+import { playSunny, stopSunny, sunnyKeyForText } from './voicepack.js';
 // SunnyMath — Cambridge Primary Stage 1 Mathematics (Bilingual EN/ID)
 // Main SPA Controller
 
@@ -108,39 +109,33 @@ function activeBuddySvg(mood = 'happy') {
   return renderBuddySvg(state.profile.avatar || '🦉', mood, state.profile.accessory || 'none');
 }
 
-// Suara utama = rekaman manusia/keluarga. Tanpa klip rekaman, momen ini
-// cukup ditemani efek suara — suara AI/TTS tidak bunyi otomatis.
+// Suara utama = rekaman keluarga; bila belum ada, paket suara Sunny bawaan
+// yang ceria langsung aktif. Suara robot perangkat tidak bunyi otomatis.
 function react(ids) {
   stopSpeaking();
+  stopSunny();
   if (!state.settings.sound) return;
-  playFamily(ids);
+  playFamily(ids, () => playSunny(ids.map((id) => `core-${id}`)));
 }
 
 function deviceVoiceOn() {
   return state.settings.deviceVoice === true && isDeviceVoiceAllowed();
 }
 
-// Tombol dengar tanpa suara robot: rekaman keluarga yang relevan dulu;
-// tanpa rekaman, marimba lembut + petunjuk singkat untuk orang tua.
-// TTS perangkat hanya bila orang tua menyalakan izinnya di Suara & Nama.
-function listenHumanFirst({ familyIds = null, text = '', lang = 'id' } = {}) {
+// Tombol dengar tanpa suara robot: rekaman keluarga dulu, lalu paket suara
+// Sunny bawaan (klip eksplisit atau cocok teks chip/pelajaran). TTS perangkat
+// hanya bila orang tua menyalakan izinnya di Suara & Nama.
+function listenHumanFirst({ familyIds = null, sunnyKeys = null, text = '', lang = 'id' } = {}) {
   stopSpeaking();
+  stopSunny();
   if (!state.settings.sound) return;
-  const noRobot = () => {
-    if (deviceVoiceOn() && text) {
-      speak(text, lang, true);
-      return;
-    }
+  const keys = sunnyKeys || sunnyKeyForText(text, lang) || `listen-${lang}`;
+  const sunnyOrRobot = () => playSunny(keys, () => {
+    if (deviceVoiceOn() && text) { speak(text, lang, true); return; }
     playSfx('greet', true);
-    const mode = state.settings.lang;
-    showToast(t(
-      '🎙️ Record family voice in Parents → Family Voice Studio',
-      '🎙️ Rekam suara keluarga di Orang Tua → Studio Rekam',
-      mode
-    ));
-  };
-  if (familyIds) playFamily(familyIds, noRobot);
-  else noRobot();
+  });
+  if (familyIds) playFamily(familyIds, sunnyOrRobot);
+  else sunnyOrRobot();
 }
 
 function familyInstructionFor(q) {
@@ -531,9 +526,9 @@ function renderLearn() {
   document.getElementById('btn-back-home').addEventListener('click', () => navigate('home'));
 
   const spEn = document.getElementById('speak-en');
-  if (spEn) spEn.addEventListener('click', () => listenHumanFirst({ text: `${lesson.en} ${lesson.tipEn}`, lang: 'en' }));
+  if (spEn) spEn.addEventListener('click', () => listenHumanFirst({ sunnyKeys: `lesson-${u.id}-${lessonIdx}-en`, text: `${lesson.en} ${lesson.tipEn}`, lang: 'en' }));
   const spId = document.getElementById('speak-id');
-  if (spId) spId.addEventListener('click', () => listenHumanFirst({ text: `${lesson.id} ${lesson.tipId}`, lang: 'id' }));
+  if (spId) spId.addEventListener('click', () => listenHumanFirst({ sunnyKeys: `lesson-${u.id}-${lessonIdx}-id`, text: `${lesson.id} ${lesson.tipId}`, lang: 'id' }));
 
   // Interactive apple counter in Counting lesson
   if (lesson.interactiveCount) {
@@ -551,10 +546,10 @@ function renderLearn() {
           playSfx('combo', state.settings.sound);
           launchConfetti(28);
           react(['good', 'good2', 'good3']);
-        } else if (state.settings.autoSpeak === true && deviceVoiceOn()) {
-          // Angka cukup tampil di benda + efek pop; suara perangkat hanya
-          // bila orang tua sengaja mengaktifkan baca-otomatis.
-          speak(String(lessonCounted), mode === 'id' ? 'id' : 'en', state.settings.sound);
+        } else {
+          // Angka dibacakan paket suara Sunny yang ceria.
+          stopSunny();
+          playSunny(`num-${mode === 'id' ? 'id' : 'en'}-${lessonCounted}`);
         }
       });
     });
@@ -580,10 +575,8 @@ function renderLearn() {
       document.getElementById('demo-clock-wrap').innerHTML = renderAnalogClock(h, m, 160);
       const label = m === 30 ? `half past ${h} • Pukul ${h}.30` : `${h} o'clock • Pukul ${h}`;
       document.getElementById('demo-clock-label').textContent = label;
-      const say = m === 30
-        ? (mode === 'id' ? `Pukul ${h} lewat 30 menit` : `half past ${h}`)
-        : (mode === 'id' ? `Pukul ${h}` : `${h} o'clock`);
-      if (state.settings.autoSpeak === true && deviceVoiceOn()) speak(say, mode === 'id' ? 'id' : 'en', state.settings.sound);
+      stopSunny();
+      playSunny(`clock-${mode === 'id' ? 'id' : 'en'}-${h}${m === 30 ? '-30' : ''}`);
     });
   });
 
@@ -707,11 +700,12 @@ function renderQuiz() {
   document.getElementById('btn-quit-quiz').addEventListener('click', () => navigate('home'));
 
   document.getElementById('q-speak-en')?.addEventListener('click', () =>
-    listenHumanFirst({ text: q.speakEn || q.promptEn, lang: 'en' })
+    listenHumanFirst({ sunnyKeys: quiz.unitId ? `topic-${quiz.unitId}-en` : 'listen-en', text: q.speakEn || q.promptEn, lang: 'en' })
   );
   document.getElementById('q-speak-id')?.addEventListener('click', () =>
     listenHumanFirst({
       familyIds: familyInstructionFor(q),
+      sunnyKeys: familyInstructionFor(q) ? `core-${familyInstructionFor(q)}` : (quiz.unitId ? `topic-${quiz.unitId}-id` : 'listen-id'),
       text: q.speakId || q.promptId,
       lang: 'id'
     })
@@ -730,8 +724,8 @@ function renderQuiz() {
         if (mode === 'en' || (mode === 'both' && ENGLISH_UNITS.some(u => u.id === q.unitId))) speak(q.speakEn || q.promptEn, 'en', state.settings.sound);
         else speak(q.speakId || q.promptId, 'id', state.settings.sound);
       };
-      // Rekaman keluarga dulu; TTS opt-in hanya bila klip tidak ada/gagal putar.
-      if (instruction) playFamily(instruction, autoRead);
+      // Rekaman keluarga dulu, lalu paket Sunny; robot opt-in terakhir.
+      if (instruction) playFamily(instruction, () => playSunny(`core-${instruction}`, autoRead));
       else autoRead();
     }, 350);
   }
@@ -1169,7 +1163,7 @@ function openVoiceModal() {
 
       <div class="field-group" style="display:flex;align-items:center;gap:10px;">
         <input type="checkbox" id="vm-devicevoice" ${state.settings.deviceVoice === true ? 'checked' : ''} style="width:20px;height:20px;" />
-        <label for="vm-devicevoice" style="margin:0;">${t('Allow device robot voice (TTS) — off by default; family recordings are the main voice', 'Izinkan suara robot perangkat (TTS) — mati secara bawaan; rekaman keluarga adalah suara utama', mode)}</label>
+        <label for="vm-devicevoice" style="margin:0;">${t('Allow device robot voice (TTS) — off by default; cheerful Sunny voice pack is active, family recordings override it', 'Izinkan suara robot perangkat (TTS) — mati secara bawaan; paket suara Sunny yang ceria sudah aktif, rekaman keluarga menimpanya', mode)}</label>
       </div>
 
       <div class="field-group" style="display:flex;align-items:center;gap:10px;">
@@ -1183,7 +1177,7 @@ function openVoiceModal() {
         <button type="button" class="btn btn-leaf btn-sm" id="vm-save" style="flex:1.2;">💾 ${t('Save', 'Simpan', mode)}</button>
       </div>
       <p style="font-size:0.75rem;color:var(--ink-muted);margin:12px 0 0;line-height:1.35;">
-        ${t('Family recordings are the main voice. Record them in Parents → Family Voice Studio. Speaker buttons play family recordings, not the robot voice, unless you allow it above.', 'Suara utama adalah rekaman keluarga. Rekam di Orang Tua → Studio Rekam Suara Keluarga. Tombol speaker memutar rekaman keluarga, bukan suara robot, kecuali izin di atas dinyalakan.', mode)}
+        ${t('The cheerful Sunny voice pack plays by default. Record family voice in Parents → Family Voice Studio to override it with your own voice. The robot voice only plays if you allow it above.', 'Paket suara Sunny yang ceria berbunyi secara bawaan. Rekam suara keluarga di Orang Tua → Studio Rekam Suara Keluarga untuk menimpanya dengan suara Ayah/Bunda sendiri. Suara robot hanya berbunyi bila izin di atas dinyalakan.', mode)}
       </p>
     </div>
   `;
@@ -1216,8 +1210,7 @@ function openVoiceModal() {
     const on = deviceVoiceBox.checked;
     autoSpeakBox.disabled = !on;
     if (!on) autoSpeakBox.checked = false;
-    testIdBtn.disabled = !on;
-    testEnBtn.disabled = !on;
+    // Tombol tes memutar paket Sunny, jadi selalu aktif.
     // Pilihan suara/kecepatan robot hanya relevan bila izinnya menyala.
     document.getElementById('vm-id-voice').disabled = !on;
     document.getElementById('vm-en-voice').disabled = !on;
@@ -1238,17 +1231,13 @@ function openVoiceModal() {
   };
 
   testIdBtn.addEventListener('click', () => {
-    const { nm, deviceVoice } = applyDraft();
-    if (!deviceVoice) return;
-    playSfx('greet', true);
-    speak(`Halo ${nm || 'teman kecil'}! Aku Sunny, yuk belajar sambil bermain!`, 'id', true);
+    applyDraft();
+    playFamily('hello', () => playSunny('core-hello'));
   });
 
   testEnBtn.addEventListener('click', () => {
-    const { nm, deviceVoice } = applyDraft();
-    if (!deviceVoice) return;
-    playSfx('greet', true);
-    speak(`Hello ${nm || 'friend'}! I am Sunny. Let's learn and play together!`, 'en', true);
+    applyDraft();
+    playSunny('listen-en');
   });
 
   document.getElementById('vm-save').addEventListener('click', () => {
