@@ -1,5 +1,5 @@
 import { bi, escapeHtml, t } from './i18n.js';
-import { BUDDIES } from './buddies.js';
+import { BUDDIES, getBuddy } from './buddies.js';
 import { mascotSvg, renderBuddySvg } from './components.js';
 import { canListen, listenOnce, stopSpeaking } from './audio.js';
 import { playSunny } from './voicepack.js';
@@ -56,8 +56,7 @@ export function createIntro(state, editing = false) {
   const draft = { ...state.profile };
   const returning = state.onboarded || validName(draft.name);
   const profileSteps = ['name', 'gender', 'grade', 'age', 'ready'];
-  const steps = editing ? profileSteps : returning ? missingFields(draft) : ['hello', ...profileSteps];
-  if (!steps.length) steps.push('ready');
+  const steps = editing || returning ? profileSteps : ['hello', ...profileSteps];
   let index = 0;
   let recognition;
   let attempt = 0;
@@ -107,7 +106,8 @@ export function createIntro(state, editing = false) {
       </div>` : ''}
       ${choice ? `<div class="intro-options ${step}" role="group" aria-labelledby="intro-question">${options.map(v => `<button class="option-btn" type="button" data-choice="${v}" aria-pressed="${String(draft[step]) === String(v)}">${optionLabel(v)}</button>`).join('')}</div>` : ''}
       ${step === 'ready' ? `<div>${profileSummary(draft, mode)}</div><h2>${text('Pick your buddy','Pilih teman belajarmu')}</h2>
-        <div class="avatar-picker">${BUDDIES.map(b => `<button type="button" class="avatar-option" data-avatar="${b.id}" aria-pressed="${draft.avatar === b.id}">${renderBuddySvg(b.id)}<span>${b.name}</span></button>`).join('')}</div>` : ''}
+        <div class="avatar-picker">${BUDDIES.map(b => `<button type="button" class="avatar-option" data-avatar="${b.id}" aria-pressed="${draft.avatar === b.id}">${renderBuddySvg(b.id)}<span>${b.name}</span></button>`).join('')}</div>
+        <small id="buddy-intro" aria-live="polite"></small>` : ''}
       <div id="intro-error" role="alert"></div>
       <div class="intro-nav"><button class="btn btn-soft" type="button" id="intro-back" ${index ? '' : 'disabled'}>← ${text('Back','Kembali')}</button>
       <button id="btn-start" type="submit" class="btn btn-primary">${last ? text('Start','Mulai') : text('Next','Lanjut')} →</button></div>
@@ -207,10 +207,25 @@ export function createIntro(state, editing = false) {
         });
       };
     }
+    function showBuddy(play) {
+      const { name } = getBuddy(draft.avatar);
+      const key = `buddy-${name.toLowerCase()}`;
+      $('#buddy-intro').textContent = `${name}: ${lines[key][lang]}`;
+      if (play && state.settings.sound) {
+        stopSpeaking();
+        playSunny(`${key}-${lang}`);
+      }
+    }
+    if (step === 'ready') showBuddy(false);
     const choices = root.querySelectorAll('[data-choice], [data-avatar]');
     choices.forEach(b => b.onclick = () => {
       if (choice) draft[step] = step === 'age' ? Number(b.dataset.choice) : b.dataset.choice;
-      else draft.avatar = b.dataset.avatar;
+      else {
+        draft.avatar = b.dataset.avatar;
+        blocked = false;
+        status.textContent = '';
+        showBuddy(true);
+      }
       choices.forEach(el => el.setAttribute('aria-pressed', String(el === b)));
       error.textContent = '';
       if (blocked) say();

@@ -134,8 +134,8 @@ function playFeature(key, after) {
   listenHumanFirst({sunnyKeys:`${key}-${audioLanguage()}`, after});
 }
 
-function speakGreet() {
-  react(['buddy']);
+function speakGreet(key) {
+  playFeature(key);
 }
 
 // Active session state
@@ -309,11 +309,11 @@ function renderHome() {
 
   const onGreetTap = () => {
     buddyLineIdx = (buddyLineIdx + 1) % getBuddyPhrases().length;
-    const nextP = getBuddyPhrases()[buddyLineIdx];
+    const key = `buddy-${getBuddy(state.profile.avatar).name.toLowerCase()}`;
     const bubble = document.getElementById('buddy-fact');
     const mascotEl = document.getElementById('btn-mascot-greet');
     if (bubble) {
-      bubble.textContent = mode === 'en' ? nextP.en : nextP.id;
+      bubble.textContent = lines[key][audioLanguage()];
       bubble.classList.remove('pop');
       void bubble.offsetWidth;
       bubble.classList.add('pop');
@@ -324,7 +324,7 @@ function renderHome() {
         if (mascotEl) mascotEl.innerHTML = activeBuddySvg('happy');
       }, 1500);
     }
-    speakGreet();
+    speakGreet(key);
   };
   document.getElementById('btn-mascot-greet')?.addEventListener('click', onGreetTap);
   document.getElementById('btn-bubble-greet')?.addEventListener('click', () => react(['hello']));
@@ -778,6 +778,7 @@ function renderStickers() {
         <div id="wardrobe-buddy" class="float">${activeBuddySvg('cheer')}</div>
         <div style="flex:1;min-width:190px;">
           <h2 style="font-family:var(--font-display);margin:0 0 4px;">${buddy.name} — ${mode === 'id' ? buddy.kindId : buddy.kindEn}</h2>
+          <small>${escapeHtml(lines[`buddy-${buddy.name.toLowerCase()}`][audioLanguage()])}</small>
           <p style="margin:0;font-weight:700;color:#6B4D09;font-size:0.9rem;">
             ${t('Collect stars to dress up your buddy!', 'Kumpulkan bintang untuk mendandani teman belajarmu!', mode)}
           </p>
@@ -822,7 +823,7 @@ function renderStickers() {
     state.profile.avatar = next.id;
     saveState(state);
     playSfx('greet', state.settings.sound);
-    playFeature('switch');
+    playFeature(`buddy-${next.name.toLowerCase()}`);
     renderStickers();
   });
 

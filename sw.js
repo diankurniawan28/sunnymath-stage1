@@ -1,6 +1,7 @@
-const CACHE_NAME = 'sunnymath-stage1-v11';
+const CACHE_NAME = 'sunnymath-stage1-v12';
 // Optional recordings must not block installation of the offline shell.
 const extraVoice = [
+  'buddy-ollie', 'buddy-pip', 'buddy-finn', 'buddy-bibi',
   'intro-hello', 'intro-name', 'intro-gender', 'intro-grade', 'intro-age', 'intro-ready',
   'core-hello-boy', 'core-hello-girl', 'core-hello-neutral',
   'test', 'daily', 'sticker', 'switch', 'done', 'q-word', 'q-blocks', 'q-tens',
