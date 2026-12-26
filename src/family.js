@@ -1,93 +1,430 @@
-const slots = {
-  hello: ['Greeting', 'Sapaan'], good: ['Correct answer', 'Jawaban benar'],
-  retry: ['Try again', 'Coba lagi'], finish: ['Quiz complete', 'Selesai latihan']
-};
-const key = id => `sunny-family-v1-${id}`;
-let playing, cancelRecording;
-function read(id) {
-  try { return localStorage.getItem(key(id)); } catch { return null; }
+// Studio Rekam Suara Keluarga — rekaman manusia adalah suara utama SunnyMath.
+// Klip tersimpan lokal di perangkat (IndexedDB, dengan migrasi dari
+// localStorage lama) dan tidak pernah diunggah ke mana pun.
+
+export const FAMILY_CLIPS = [
+  { id: 'hello', group: 'Sapaan', label: 'Sapaan pembuka', script: 'Halo [Nama]! Yuk belajar sambil bermain!' },
+  { id: 'buddy', group: 'Sapaan', label: 'Sapaan Buddy', script: 'Pelan-pelan aja ya, [Nama], kamu pasti bisa!' },
+  { id: 'good', group: 'Jawaban benar', label: 'Pujian 1', script: 'Hebat sekali, [Nama]!' },
+  { id: 'good2', group: 'Jawaban benar', label: 'Pujian 2', script: 'Wah, tepat! Pintar banget!' },
+  { id: 'good3', group: 'Jawaban benar', label: 'Pujian 3', script: 'Hore, benar! Lanjut yuk!' },
+  { id: 'combo', group: 'Jawaban benar', label: 'Combo 3× beruntun', script: 'Wih, tiga kali benar berturut-turut! Keren!' },
+  { id: 'retry', group: 'Coba lagi', label: 'Penyemangat 1', script: 'Hampir benar, coba lagi pelan-pelan ya!' },
+  { id: 'retry2', group: 'Coba lagi', label: 'Penyemangat 2', script: 'Nggak apa-apa, yuk lihat petunjuknya dulu!' },
+  { id: 'finish', group: 'Selebrasi', label: 'Selesai latihan', script: 'Yey! Latihannya selesai, kamu dapat bintang!' },
+  { id: 'accessory', group: 'Selebrasi', label: 'Ganti aksesori Buddy', script: 'Wah, teman belajarmu jadi makin keren!' },
+  { id: 'q-count', group: 'Instruksi soal', label: 'Menghitung benda', script: 'Hitung ada berapa benda di bawah ini?' },
+  { id: 'q-missing', group: 'Instruksi soal', label: 'Angka hilang', script: 'Angka berapa yang hilang?' },
+  { id: 'q-shape', group: 'Instruksi soal', label: 'Nama bangun', script: 'Apa nama bangun ini?' },
+  { id: 'q-clock', group: 'Instruksi soal', label: 'Membaca jam', script: 'Jam berapa ini?' },
+  { id: 'q-total', group: 'Instruksi soal', label: 'Jumlah semuanya', script: 'Berapa jumlah semuanya?' }
+];
+
+const CLIP_IDS = new Set(FAMILY_CLIPS.map((c) => c.id));
+const legacyKey = (id) => `sunny-family-v1-${id}`;
+const DB_NAME = 'sunny-family-voice';
+const STORE = 'clips';
+const MAX_MS = 8000;
+
+const cache = new Map(); // id -> object URL / data URL siap putar
+let playing = null;
+let cancelRecording = null;
+let initPromise = null;
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+    const req = window.indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
+
+function tx(db, mode, run) {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, mode);
+    const store = t.objectStore(STORE);
+    let result;
+    const req = run(store);
+    if (req) req.onsuccess = () => { result = req.result; };
+    t.oncomplete = () => resolve(result);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  });
+}
+
+function setCache(id, blob) {
+  const old = cache.get(id);
+  if (old && old.startsWith('blob:')) URL.revokeObjectURL(old);
+  cache.set(id, URL.createObjectURL(blob));
+}
+
+async function dataUrlToBlob(dataUrl) {
+  const res = await fetch(dataUrl);
+  return res.blob();
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Muat semua klip ke cache + migrasikan rekaman lama dari localStorage.
+export function initFamily() {
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    let db = null;
+    try {
+      db = await openDb();
+      const rows = await tx(db, 'readonly', (s) => s.getAll());
+      for (const row of rows || []) {
+        if (CLIP_IDS.has(row.id) && row.blob) setCache(row.id, row.blob);
+      }
+    } catch { /* IndexedDB tidak tersedia: pakai localStorage lama saja */ }
+    for (const id of CLIP_IDS) {
+      let legacy = null;
+      try { legacy = localStorage.getItem(legacyKey(id)); } catch { /* abaikan */ }
+      if (!legacy) continue;
+      if (cache.has(id)) continue;
+      if (db) {
+        try {
+          const blob = await dataUrlToBlob(legacy);
+          await tx(db, 'readwrite', (s) => s.put({ id, blob, type: blob.type, updatedAt: Date.now() }));
+          setCache(id, blob);
+          try { localStorage.removeItem(legacyKey(id)); } catch { /* abaikan */ }
+          continue;
+        } catch { /* jatuh ke cache data URL di bawah */ }
+      }
+      cache.set(id, legacy);
+    }
+  })();
+  return initPromise;
+}
+
+export function hasFamily(id) {
+  return cache.has(id);
+}
+
+export function familyProgress() {
+  return { done: FAMILY_CLIPS.filter((c) => cache.has(c.id)).length, total: FAMILY_CLIPS.length };
+}
+
 export function stopFamily() {
-  playing?.pause();
-  playing = null;
+  if (playing) {
+    playing.pause();
+    playing = null;
+  }
 }
-export function playFamily(id, fallback) {
-  const data = read(id);
-  if (!data) return fallback();
+
+// Putar rekaman manusia. `ids` boleh satu id atau daftar variasi (dipilih acak
+// dari yang sudah direkam). Mengembalikan true bila ada klip yang diputar.
+// Tanpa klip, fallback (bila diberikan) dipanggil — pemanggil utama sengaja
+// TIDAK memberi fallback TTS, supaya suara AI tidak bunyi otomatis.
+export function playFamily(ids, fallback) {
+  const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => cache.has(id));
+  if (!list.length) {
+    if (fallback) fallback();
+    return false;
+  }
   stopFamily();
-  const audio = playing = new Audio(data);
-  audio.play().catch(() => { if (playing === audio) fallback(); });
+  const id = list[Math.floor(Math.random() * list.length)];
+  const audio = new Audio(cache.get(id));
+  playing = audio;
+  audio.onended = () => { if (playing === audio) playing = null; };
+  audio.play().catch(() => {
+    if (playing === audio) playing = null;
+    if (fallback) fallback();
+  });
+  return true;
 }
-export function clearFamily() {
+
+async function saveClip(id, blob) {
+  let saved = false;
+  try {
+    const db = await openDb();
+    await tx(db, 'readwrite', (s) => s.put({ id, blob, type: blob.type, updatedAt: Date.now() }));
+    saved = true;
+  } catch { /* coba localStorage di bawah */ }
+  if (!saved) {
+    // Cadangan untuk browser tanpa IndexedDB (kuota kecil, klip pendek saja).
+    const dataUrl = await blobToDataUrl(blob);
+    localStorage.setItem(legacyKey(id), dataUrl);
+  } else {
+    try { localStorage.removeItem(legacyKey(id)); } catch { /* abaikan */ }
+  }
+  setCache(id, blob);
+}
+
+async function deleteClip(id) {
+  try {
+    const db = await openDb();
+    await tx(db, 'readwrite', (s) => s.delete(id));
+  } catch { /* abaikan */ }
+  try { localStorage.removeItem(legacyKey(id)); } catch { /* abaikan */ }
+  const old = cache.get(id);
+  if (old && old.startsWith('blob:')) URL.revokeObjectURL(old);
+  cache.delete(id);
+}
+
+export async function clearFamily() {
   cancelRecording?.();
   stopFamily();
-  for (const id in slots) localStorage.removeItem(key(id));
+  for (const id of [...CLIP_IDS]) await deleteClip(id);
 }
-export function recorder(panel, en, silence) {
+
+async function exportPack() {
+  const clips = {};
+  let db = null;
+  try { db = await openDb(); } catch { /* abaikan */ }
+  for (const { id } of FAMILY_CLIPS) {
+    let blob = null;
+    if (db) {
+      const row = await tx(db, 'readonly', (s) => s.get(id)).catch(() => null);
+      if (row?.blob) blob = row.blob;
+    }
+    if (!blob) {
+      let legacy = null;
+      try { legacy = localStorage.getItem(legacyKey(id)); } catch { /* abaikan */ }
+      if (legacy) blob = await dataUrlToBlob(legacy);
+    }
+    if (blob) clips[id] = { type: blob.type, data: await blobToDataUrl(blob) };
+  }
+  return {
+    app: 'SunnyMath',
+    kind: 'family-voice-pack',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    clips
+  };
+}
+
+async function importPack(pack) {
+  if (!pack || pack.kind !== 'family-voice-pack' || typeof pack.clips !== 'object') {
+    throw new Error('invalid pack');
+  }
+  let count = 0;
+  for (const [id, entry] of Object.entries(pack.clips)) {
+    if (!CLIP_IDS.has(id) || !entry || typeof entry.data !== 'string') continue;
+    if (!entry.data.startsWith('data:audio/')) continue;
+    const blob = await dataUrlToBlob(entry.data);
+    await saveClip(id, blob);
+    count += 1;
+  }
+  if (!count) throw new Error('no clips');
+  return count;
+}
+
+function pickMimeType() {
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  return candidates.find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+}
+
+export function recorder(panel, en, silence, childName = '') {
   cancelRecording?.();
   if (!panel) return;
-  const text = (a,b) => en ? a : b;
-  panel.innerHTML = `<h3>🎙️ ${text('Family voice','Suara keluarga')}</h3>
-    <p>${text('Record up to 6 seconds per message. The same clips play in all languages on this browser only. Deleting a clip restores the device voice.', 'Rekam maksimal 6 detik per pesan. Boleh sebut nama anak. Rekaman langsung tersimpan di browser ini saja dan dipakai untuk semua bahasa. Hapus untuk kembali ke suara perangkat.')}</p>
-    <div class="clips"></div><p role="status"></p>`;
-  const status = panel.querySelector('[role=status]');
-  const box = panel.querySelector('.clips');
-  const supported = window.MediaRecorder && navigator.mediaDevices?.getUserMedia;
-  if (!supported) status.textContent = text('Recording unavailable here.','Perekam tidak tersedia di browser ini.');
-  function draw() {
-    box.replaceChildren();
-    for (const [id, label] of Object.entries(slots)) {
-      const row = document.createElement('div');
-      row.className = 'clip-row';
-      const has = !!read(id);
-      row.innerHTML = `<strong>${label[en ? 0 : 1]}</strong>`;
-      function button(title, action) {
-        const b = document.createElement('button');
-        b.className = 'btn btn-soft btn-sm'; b.textContent = title;
-        b.onclick = () => { silence(); action(b); };
-        row.append(b);
+  const text = (a, b) => (en ? a : b);
+  const name = (childName || '').trim();
+  const scriptFor = (clip) => clip.script.replaceAll('[Nama]', name || text('[Name]', '[Nama]'));
+
+  panel.replaceChildren();
+  const title = document.createElement('h3');
+  title.textContent = `🎙️ ${text('Family Voice Studio', 'Studio Rekam Suara Keluarga')}`;
+  const intro = document.createElement('p');
+  intro.textContent = text(
+    'Record these short lines in your own voice — they become the main voice your child hears, instead of the stiff device voice. Clips stay on this device only. Scripts are in Indonesian; in English mode the same family clips play for greetings and feedback, while question reading stays on the speaker buttons.',
+    'Rekam kalimat pendek ini dengan suara Ayah/Bunda sendiri — rekaman inilah yang jadi suara utama yang didengar anak, menggantikan suara perangkat yang kaku. Sebut nama anak di tempat bertanda [Nama]. Rekaman hanya tersimpan di perangkat ini.'
+  );
+  const progressWrap = document.createElement('div');
+  progressWrap.className = 'family-progress';
+  const progressBar = document.createElement('div');
+  progressBar.className = 'family-progress-bar';
+  const progressFill = document.createElement('div');
+  progressFill.className = 'family-progress-fill';
+  progressBar.append(progressFill);
+  const progressLabel = document.createElement('strong');
+  progressWrap.append(progressBar, progressLabel);
+
+  const tools = document.createElement('div');
+  tools.className = 'family-tools';
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const box = document.createElement('div');
+  box.className = 'clips';
+  panel.append(title, intro, progressWrap, tools, status, box);
+
+  const supported = !!(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
+  if (!supported) {
+    status.textContent = text(
+      'Recording is unavailable in this browser. Try Chrome/Edge, or import a voice pack recorded on another device.',
+      'Perekam tidak tersedia di browser ini. Coba Chrome/Edge, atau impor paket rekaman dari perangkat lain.'
+    );
+  }
+
+  function makeButton(label, action, cls = 'btn btn-soft btn-sm') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = label;
+    b.onclick = () => { silence?.(); action(b); };
+    return b;
+  }
+
+  // Ekspor / impor paket rekaman antar perangkat.
+  const exportBtn = makeButton(text('⬇ Export pack', '⬇ Ekspor paket'), async () => {
+    try {
+      const pack = await exportPack();
+      if (!Object.keys(pack.clips).length) {
+        status.textContent = text('No clips recorded yet.', 'Belum ada klip yang direkam.');
+        return;
       }
-      if (supported) button(has ? text('Replace','Rekam ulang') : text('Record','Rekam'), b => capture(id,b));
+      const url = URL.createObjectURL(new Blob([JSON.stringify(pack)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sunnymath-suara-keluarga.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      status.textContent = text('Voice pack downloaded.', 'Paket rekaman terunduh.');
+    } catch {
+      status.textContent = text('Export failed.', 'Ekspor gagal.');
+    }
+  });
+  const importInput = document.createElement('input');
+  importInput.type = 'file';
+  importInput.accept = 'application/json,.json';
+  importInput.hidden = true;
+  importInput.onchange = async () => {
+    const file = importInput.files?.[0];
+    importInput.value = '';
+    if (!file) return;
+    try {
+      const count = await importPack(JSON.parse(await file.text()));
+      status.textContent = text(`Imported ${count} clips.`, `${count} klip berhasil diimpor.`);
+      draw();
+    } catch {
+      status.textContent = text('That file is not a SunnyMath voice pack.', 'File itu bukan paket rekaman SunnyMath.');
+    }
+  };
+  const importBtn = makeButton(text('⬆ Import pack', '⬆ Impor paket'), () => importInput.click());
+  tools.append(exportBtn, importBtn, importInput);
+
+  function draw() {
+    const { done, total } = familyProgress();
+    progressFill.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+    progressLabel.textContent = text(`${done}/${total} clips recorded`, `${done}/${total} klip sudah direkam`);
+    box.replaceChildren();
+    let lastGroup = null;
+    for (const clip of FAMILY_CLIPS) {
+      if (clip.group !== lastGroup) {
+        lastGroup = clip.group;
+        const head = document.createElement('h4');
+        head.className = 'family-group';
+        head.textContent = clip.group;
+        box.append(head);
+      }
+      const has = cache.has(clip.id);
+      const row = document.createElement('div');
+      row.className = `clip-row${has ? ' done' : ''}`;
+      const info = document.createElement('div');
+      info.className = 'clip-info';
+      const label = document.createElement('strong');
+      label.textContent = `${has ? '✅ ' : ''}${clip.label}`;
+      const script = document.createElement('span');
+      script.className = 'clip-script';
+      script.textContent = `“${scriptFor(clip)}”`;
+      info.append(label, script);
+      row.append(info);
+      if (supported) {
+        row.append(makeButton(
+          has ? text('Re-record', 'Rekam ulang') : text('● Record', '● Rekam'),
+          (b) => capture(clip.id, b),
+          has ? 'btn btn-soft btn-sm' : 'btn btn-coral btn-sm'
+        ));
+      }
       if (has) {
-        button(text('Listen','Dengar'), () => playFamily(id, () => status.textContent = text('Cannot play','Gagal memutar')));
-        button(text('Delete','Hapus'), () => { localStorage.removeItem(key(id)); status.textContent = ''; draw(); });
+        row.append(makeButton(text('▶ Listen', '▶ Dengar'), () => {
+          if (!playFamily(clip.id)) status.textContent = text('Cannot play this clip.', 'Klip ini gagal diputar.');
+        }));
+        row.append(makeButton(text('Delete', 'Hapus'), async () => {
+          await deleteClip(clip.id);
+          status.textContent = text('Clip deleted.', 'Klip dihapus.');
+          draw();
+        }));
       }
       box.append(row);
     }
   }
-  async function capture(id, b) {
-    let stream, rec, timer, cancelled = false;
+
+  async function capture(id, button) {
+    let stream = null;
+    let rec = null;
+    let timer = null;
+    let ticker = null;
+    let cancelled = false;
     const chunks = [];
-    const release = () => { clearTimeout(timer); stream?.getTracks().forEach(t => t.stop()); };
-    const done = msg => { release(); if (!cancelled) { cancelRecording = null; status.textContent = msg; draw(); } };
-    const fail = () => { done(text('Could not save. Check microphone and storage.', 'Gagal menyimpan. Cek izin mikrofon dan ruang penyimpanan.')); cancelled = true; };
+    const release = () => {
+      clearTimeout(timer);
+      clearInterval(ticker);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+    const finish = (msg) => {
+      release();
+      if (!cancelled) {
+        cancelRecording = null;
+        status.textContent = msg;
+        draw();
+      }
+    };
+    const fail = () => finish(text(
+      'Could not record. Check microphone permission and storage.',
+      'Gagal merekam. Cek izin mikrofon dan ruang penyimpanan.'
+    ));
     cancelRecording = () => { cancelled = true; release(); };
-    box.querySelectorAll('button').forEach(el => el.disabled = true);
-    status.textContent = text('Allow microphone access…','Izinkan mikrofon…');
+    box.querySelectorAll('button').forEach((el) => { el.disabled = true; });
+    status.textContent = text('Allow microphone access…', 'Izinkan mikrofon…');
     try {
-      stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (cancelled || !panel.isConnected) return release();
-      rec = new MediaRecorder(stream, {audioBitsPerSecond: 32000});
-      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      const mimeType = pickMimeType();
+      rec = new MediaRecorder(stream, {
+        audioBitsPerSecond: 48000,
+        ...(mimeType ? { mimeType } : {})
+      });
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
       rec.onerror = fail;
-      rec.onstop = () => {
+      rec.onstop = async () => {
         release();
         if (cancelled) return;
         if (!chunks.length) return fail();
-        const reader = new FileReader();
-        reader.onerror = fail;
-        reader.onload = () => {
-          if (cancelled) return;
-          try { localStorage.setItem(key(id), reader.result); done(text('Saved. Tap Listen.', 'Tersimpan. Tekan Dengar untuk memeriksa.')); } catch { fail(); }
-        };
-        reader.readAsDataURL(new Blob(chunks, {type: chunks[0].type || rec.mimeType}));
+        try {
+          await saveClip(id, new Blob(chunks, { type: chunks[0].type || rec.mimeType || 'audio/webm' }));
+          finish(text('Saved! Tap Listen to check it.', 'Tersimpan! Tekan Dengar untuk memeriksa.'));
+        } catch { fail(); }
       };
       rec.start();
-      status.textContent = text('Recording…','Sedang merekam…');
-      b.disabled = false; b.textContent = text('Stop','Berhenti');
-      b.onclick = () => { b.disabled = true; if (rec.state === 'recording') rec.stop(); release(); };
-      timer = setTimeout(b.onclick, 6000);
+      const started = Date.now();
+      button.disabled = false;
+      const stop = () => {
+        button.disabled = true;
+        if (rec.state === 'recording') rec.stop();
+      };
+      button.onclick = stop;
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((MAX_MS - (Date.now() - started)) / 1000));
+        button.textContent = text(`■ Stop (${left}s)`, `■ Berhenti (${left} dtk)`);
+        status.textContent = text('Recording… read the line warmly.', 'Sedang merekam… baca kalimatnya dengan hangat.');
+      };
+      tick();
+      ticker = setInterval(tick, 250);
+      timer = setTimeout(stop, MAX_MS);
     } catch { fail(); }
   }
+
+  // Pastikan klip lama selesai dimuat sebelum menggambar statusnya.
+  initFamily().then(() => { if (panel.isConnected) draw(); });
   draw();
 }

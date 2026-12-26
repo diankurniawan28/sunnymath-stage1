@@ -138,7 +138,7 @@ export function defaultState() {
   return {
     onboarded: false,
     profile: { name: '', avatar: '🦉', accessory: 'none' },
-    settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: true },
+    settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: false, autoSpeakMigrated: true },
     streak: 0,
     lastActiveDate: null,
     totalStars: 0,
@@ -156,11 +156,18 @@ export function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
+    const settings = { ...defaultState().settings, ...(parsed.settings || {}) };
+    // Suara keluarga jadi suara utama: TTS tidak lagi membacakan soal
+    // otomatis kecuali orang tua sengaja mengaktifkannya lagi.
+    if (!settings.autoSpeakMigrated) {
+      settings.autoSpeak = false;
+      settings.autoSpeakMigrated = true;
+    }
     return {
       ...defaultState(),
       ...parsed,
       profile: { ...defaultState().profile, ...(parsed.profile || {}) },
-      settings: { ...defaultState().settings, ...(parsed.settings || {}) },
+      settings,
       units: parsed.units || {},
       badges: Array.isArray(parsed.badges) ? parsed.badges : [],
       history: Array.isArray(parsed.history) ? parsed.history : []

@@ -2124,3 +2124,14 @@ button:focus-visible, input:focus-visible {
 }
 
 .clip-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #bdd6ff}.clip-row strong{flex:1 1 120px}#family p{font-size:.9rem}
+
+/* Studio Rekam Suara Keluarga */
+.family-progress{display:flex;align-items:center;gap:10px;margin:10px 0}
+.family-progress-bar{flex:1;height:14px;border-radius:999px;background:#dbeafe;overflow:hidden;border:2px solid #bdd6ff}
+.family-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2ec4b6,#4cc36d);border-radius:999px;transition:width .3s ease}
+.family-tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.family-group{margin:16px 0 2px;font-family:var(--font-display);color:#214b8c}
+.clip-row{align-items:center}
+.clip-row.done{background:rgba(76,195,109,.10);border-radius:12px;padding-left:8px;padding-right:8px}
+.clip-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px}
+.clip-script{font-weight:700;color:var(--ink-soft);font-size:.92rem}

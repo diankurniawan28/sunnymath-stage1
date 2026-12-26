@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sunnymath-stage1-v5';
+const CACHE_NAME = 'sunnymath-stage1-v6';
 const ASSETS = [
   './',
   './index.html',
