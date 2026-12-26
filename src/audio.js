@@ -7,6 +7,7 @@ let audioCtx = null;
 let cachedVoices = [];
 let selectedVoiceNames = { en: '', id: '' }; // optional user override from Voice Picker
 let speechRatePref = 0.96; // 0.85 slow | 0.96 normal | 1.05 lively
+let deviceVoiceAllowed = false; // suara robot perangkat: mati sampai orang tua mengizinkan
 
 function getCtx() {
   if (!audioCtx) {
@@ -91,10 +92,20 @@ export function playSfx(kind, enabled = true) {
 
 // ---------- Smart Voice Loading & Ranking ----------
 
-export function setVoicePrefs({ enVoice, idVoice, rate } = {}) {
+export function setVoicePrefs({ enVoice, idVoice, rate, deviceVoice } = {}) {
   if (typeof enVoice === 'string') selectedVoiceNames.en = enVoice;
   if (typeof idVoice === 'string') selectedVoiceNames.id = idVoice;
   if (typeof rate === 'number' && rate >= 0.75 && rate <= 1.2) speechRatePref = rate;
+  if (typeof deviceVoice === 'boolean') {
+    deviceVoiceAllowed = deviceVoice;
+    if (!deviceVoiceAllowed) {
+      try { window.speechSynthesis?.cancel(); } catch { /* abaikan */ }
+    }
+  }
+}
+
+export function isDeviceVoiceAllowed() {
+  return deviceVoiceAllowed;
 }
 
 function refreshVoices() {
@@ -206,8 +217,10 @@ export function cleanSpeechText(raw, lang = 'en') {
 }
 
 export function speak(text, lang = 'en', enabled = true, opts = {}) {
-  if (!enabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return;
+  // Gerbang terakhir: TTS perangkat tidak pernah bunyi tanpa izin eksplisit
+  // orang tua, dari jalur mana pun speak() dipanggil.
+  if (!deviceVoiceAllowed || !enabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return false;
   }
   try {
     const cleaned = cleanSpeechText(text, lang);
@@ -234,8 +247,10 @@ export function speak(text, lang = 'en', enabled = true, opts = {}) {
     if (typeof opts.onStart === 'function') utter.onstart = opts.onStart;
 
     window.speechSynthesis.speak(utter);
+    return true;
   } catch {
     // Speech synthesis unavailable
+    return false;
   }
 }
 

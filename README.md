@@ -15,7 +15,7 @@ Dibangun dengan HTML, CSS, dan JavaScript modern (**zero-build**), sehingga ring
 ## Fitur Utama
 
 - **3 Mode Bahasa:** `EN/ID` (Bilingual — default), `EN` (English Immersion), dan `ID` (Bahasa Indonesia).
-- **Audio & Efek Suara:** Suara utama adalah **rekaman suara keluarga** dari **Studio Rekam Suara Keluarga** (Orang Tua → 15 klip inti: sapaan, pujian, penyemangat, selebrasi, instruksi soal; tersimpan lokal di IndexedDB, bisa ekspor/impor paket antar perangkat). Suara perangkat/TTS *Web Speech API* (`en-GB` & `id-ID`) hanya berbunyi saat tombol speaker ditekan, atau bila orang tua sengaja mengaktifkan baca-otomatis. Efek suara lembut dari *Web Audio API*.
+- **Audio & Efek Suara:** Suara utama adalah **rekaman suara keluarga** dari **Studio Rekam Suara Keluarga** (Orang Tua → 15 klip inti: sapaan, pujian, penyemangat, selebrasi, instruksi soal; tersimpan lokal di IndexedDB, bisa ekspor/impor paket antar perangkat). Suara robot perangkat/TTS *Web Speech API* mati secara bawaan di semua jalur (termasuk tombol speaker/chip): tombol dengar memutar rekaman keluarga atau marimba + petunjuk merekam, dan TTS hanya berbunyi bila orang tua menyalakan izin suara robot di modal Suara & Nama. Efek suara lembut dari *Web Audio API*.
 - **6 Dunia Belajar (Cambridge Primary Stage 1):**
   1. **Counting & Numbers (Berhitung & Angka 0–20)** — menghitung benda interaktif, nama angka, garis bilangan, dan *ten-frame*.
   2. **Tens & Ones (Puluhan & Satuan)** — visual *base-ten blocks* (batang puluhan & kubus satuan).

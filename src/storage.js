@@ -138,7 +138,7 @@ export function defaultState() {
   return {
     onboarded: false,
     profile: { name: '', avatar: '🦉', accessory: 'none' },
-    settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: false, autoSpeakMigrated: true },
+    settings: { lang: 'both', sound: true, enVoice: '', idVoice: '', speechRate: 0.96, autoSpeak: false, autoSpeakMigrated: true, deviceVoice: false, deviceVoiceMigrated: true },
     streak: 0,
     lastActiveDate: null,
     totalStars: 0,
@@ -163,6 +163,14 @@ export function loadState() {
       settings.autoSpeak = false;
       settings.autoSpeakMigrated = true;
     }
+    // Suara robot perangkat (TTS) mati secara bawaan untuk semua pengguna,
+    // termasuk pengguna lama: hanya bunyi bila orang tua menyalakannya
+    // secara eksplisit di modal Suara & Nama.
+    if (!settings.deviceVoiceMigrated) {
+      settings.deviceVoice = false;
+      settings.deviceVoiceMigrated = true;
+    }
+    if (settings.deviceVoice !== true) settings.autoSpeak = false;
     return {
       ...defaultState(),
       ...parsed,

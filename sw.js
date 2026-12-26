@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sunnymath-stage1-v7';
+const CACHE_NAME = 'sunnymath-stage1-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -34,6 +34,32 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  const sameOrigin = url.origin === self.location.origin;
+  // Dokumen & kode: network-first supaya perbaikan benar-benar sampai ke HP
+  // yang sudah punya cache lama; cache hanya cadangan saat offline.
+  const networkFirst = sameOrigin && (
+    event.request.mode === 'navigate' ||
+    ['document', 'script', 'style', 'worker'].includes(event.request.destination) ||
+    /\.(?:html|js|css|json)$/.test(url.pathname)
+  );
+  if (networkFirst) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(async () =>
+          (await caches.match(event.request)) ||
+          (event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())
+        )
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;

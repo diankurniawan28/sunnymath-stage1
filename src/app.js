@@ -4,6 +4,7 @@ import { playFamily, clearFamily, initFamily, recorder } from './family.js';
 
 import {
   canListen,
+  isDeviceVoiceAllowed,
   listVoicesFor,
   listenOnce,
   playSfx,
@@ -46,7 +47,8 @@ initFamily(); // muat rekaman suara keluarga (IndexedDB) ke cache
 setVoicePrefs({
   enVoice: state.settings.enVoice || '',
   idVoice: state.settings.idVoice || '',
-  rate: typeof state.settings.speechRate === 'number' ? state.settings.speechRate : 0.96
+  rate: typeof state.settings.speechRate === 'number' ? state.settings.speechRate : 0.96,
+  deviceVoice: state.settings.deviceVoice === true
 });
 
 let view = state.onboarded ? 'home' : 'welcome';
@@ -112,6 +114,33 @@ function react(ids) {
   stopSpeaking();
   if (!state.settings.sound) return;
   playFamily(ids);
+}
+
+function deviceVoiceOn() {
+  return state.settings.deviceVoice === true && isDeviceVoiceAllowed();
+}
+
+// Tombol dengar tanpa suara robot: rekaman keluarga yang relevan dulu;
+// tanpa rekaman, marimba lembut + petunjuk singkat untuk orang tua.
+// TTS perangkat hanya bila orang tua menyalakan izinnya di Suara & Nama.
+function listenHumanFirst({ familyIds = null, text = '', lang = 'id' } = {}) {
+  stopSpeaking();
+  if (!state.settings.sound) return;
+  const noRobot = () => {
+    if (deviceVoiceOn() && text) {
+      speak(text, lang, true);
+      return;
+    }
+    playSfx('greet', true);
+    const mode = state.settings.lang;
+    showToast(t(
+      '🎙️ Record family voice in Parents → Family Voice Studio',
+      '🎙️ Rekam suara keluarga di Orang Tua → Studio Rekam',
+      mode
+    ));
+  };
+  if (familyIds) playFamily(familyIds, noRobot);
+  else noRobot();
 }
 
 function familyInstructionFor(q) {
@@ -502,9 +531,9 @@ function renderLearn() {
   document.getElementById('btn-back-home').addEventListener('click', () => navigate('home'));
 
   const spEn = document.getElementById('speak-en');
-  if (spEn) spEn.addEventListener('click', () => speak(`${lesson.en} ${lesson.tipEn}`, 'en', state.settings.sound));
+  if (spEn) spEn.addEventListener('click', () => listenHumanFirst({ text: `${lesson.en} ${lesson.tipEn}`, lang: 'en' }));
   const spId = document.getElementById('speak-id');
-  if (spId) spId.addEventListener('click', () => speak(`${lesson.id} ${lesson.tipId}`, 'id', state.settings.sound));
+  if (spId) spId.addEventListener('click', () => listenHumanFirst({ text: `${lesson.id} ${lesson.tipId}`, lang: 'id' }));
 
   // Interactive apple counter in Counting lesson
   if (lesson.interactiveCount) {
@@ -522,7 +551,7 @@ function renderLearn() {
           playSfx('combo', state.settings.sound);
           launchConfetti(28);
           react(['good', 'good2', 'good3']);
-        } else if (state.settings.autoSpeak === true) {
+        } else if (state.settings.autoSpeak === true && deviceVoiceOn()) {
           // Angka cukup tampil di benda + efek pop; suara perangkat hanya
           // bila orang tua sengaja mengaktifkan baca-otomatis.
           speak(String(lessonCounted), mode === 'id' ? 'id' : 'en', state.settings.sound);
@@ -534,9 +563,11 @@ function renderLearn() {
   // Interactive shapes / phonics / vocab / senses / materials speech buttons
   $main.querySelectorAll('.shape-chip, .phonics-tile').forEach((chip) => {
     chip.addEventListener('click', () => {
-      playSfx('tap', state.settings.sound);
       const useId = mode === 'id';
-      speak(useId ? chip.dataset.speakId : chip.dataset.speakEn, useId ? 'id' : 'en', state.settings.sound);
+      listenHumanFirst({
+        text: useId ? chip.dataset.speakId : chip.dataset.speakEn,
+        lang: useId ? 'id' : 'en'
+      });
     });
   });
 
@@ -552,7 +583,7 @@ function renderLearn() {
       const say = m === 30
         ? (mode === 'id' ? `Pukul ${h} lewat 30 menit` : `half past ${h}`)
         : (mode === 'id' ? `Pukul ${h}` : `${h} o'clock`);
-      if (state.settings.autoSpeak === true) speak(say, mode === 'id' ? 'id' : 'en', state.settings.sound);
+      if (state.settings.autoSpeak === true && deviceVoiceOn()) speak(say, mode === 'id' ? 'id' : 'en', state.settings.sound);
     });
   });
 
@@ -676,10 +707,14 @@ function renderQuiz() {
   document.getElementById('btn-quit-quiz').addEventListener('click', () => navigate('home'));
 
   document.getElementById('q-speak-en')?.addEventListener('click', () =>
-    speak(q.speakEn || q.promptEn, 'en', state.settings.sound)
+    listenHumanFirst({ text: q.speakEn || q.promptEn, lang: 'en' })
   );
   document.getElementById('q-speak-id')?.addEventListener('click', () =>
-    speak(q.speakId || q.promptId, 'id', state.settings.sound)
+    listenHumanFirst({
+      familyIds: familyInstructionFor(q),
+      text: q.speakId || q.promptId,
+      lang: 'id'
+    })
   );
 
   let pendingRead;
@@ -691,7 +726,7 @@ function renderQuiz() {
       if (view !== 'quiz' || quiz.questions[quiz.index] !== q || document.getElementById('voice-modal') || quiz.answered) return;
       const instruction = mode !== 'en' ? familyInstructionFor(q) : null;
       const autoRead = () => {
-        if (state.settings.autoSpeak !== true) return;
+        if (state.settings.autoSpeak !== true || !deviceVoiceOn()) return;
         if (mode === 'en' || (mode === 'both' && ENGLISH_UNITS.some(u => u.id === q.unitId))) speak(q.speakEn || q.promptEn, 'en', state.settings.sound);
         else speak(q.speakId || q.promptId, 'id', state.settings.sound);
       };
@@ -1133,8 +1168,13 @@ function openVoiceModal() {
       </div>
 
       <div class="field-group" style="display:flex;align-items:center;gap:10px;">
-        <input type="checkbox" id="vm-autospeak" ${state.settings.autoSpeak === true ? 'checked' : ''} style="width:20px;height:20px;" />
-        <label for="vm-autospeak" style="margin:0;">${t('Auto-read questions with device voice (off by default; family recordings play instead)', 'Bacakan soal otomatis dengan suara perangkat (mati secara bawaan; rekaman keluarga yang diputar)', mode)}</label>
+        <input type="checkbox" id="vm-devicevoice" ${state.settings.deviceVoice === true ? 'checked' : ''} style="width:20px;height:20px;" />
+        <label for="vm-devicevoice" style="margin:0;">${t('Allow device robot voice (TTS) — off by default; family recordings are the main voice', 'Izinkan suara robot perangkat (TTS) — mati secara bawaan; rekaman keluarga adalah suara utama', mode)}</label>
+      </div>
+
+      <div class="field-group" style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" id="vm-autospeak" ${state.settings.autoSpeak === true && state.settings.deviceVoice === true ? 'checked' : ''} ${state.settings.deviceVoice === true ? '' : 'disabled'} style="width:20px;height:20px;" />
+        <label for="vm-autospeak" style="margin:0;">${t('Auto-read questions with the robot voice (needs the permission above)', 'Bacakan soal otomatis dengan suara robot (butuh izin di atas)', mode)}</label>
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
@@ -1143,7 +1183,7 @@ function openVoiceModal() {
         <button type="button" class="btn btn-leaf btn-sm" id="vm-save" style="flex:1.2;">💾 ${t('Save', 'Simpan', mode)}</button>
       </div>
       <p style="font-size:0.75rem;color:var(--ink-muted);margin:12px 0 0;line-height:1.35;">
-        ${t('Family recordings are the main voice. Record them in Parents → Family Voice Studio; device voice is only for speaker buttons you tap.', 'Suara utama adalah rekaman keluarga. Rekam di Orang Tua → Studio Rekam Suara Keluarga; suara perangkat hanya untuk tombol speaker yang ditekan.', mode)}
+        ${t('Family recordings are the main voice. Record them in Parents → Family Voice Studio. Speaker buttons play family recordings, not the robot voice, unless you allow it above.', 'Suara utama adalah rekaman keluarga. Rekam di Orang Tua → Studio Rekam Suara Keluarga. Tombol speaker memutar rekaman keluarga, bukan suara robot, kecuali izin di atas dinyalakan.', mode)}
       </p>
     </div>
   `;
@@ -1152,7 +1192,11 @@ function openVoiceModal() {
   document.body.appendChild(backdrop);
   let draftRate = curRate;
 
-  const close = () => backdrop.remove();
+  const close = () => {
+    // Batal tanpa simpan: kembalikan gerbang robot ke pengaturan tersimpan.
+    setVoicePrefs({ deviceVoice: state.settings.deviceVoice === true });
+    backdrop.remove();
+  };
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
   document.getElementById('close-voice-modal').addEventListener('click', close);
 
@@ -1164,33 +1208,57 @@ function openVoiceModal() {
     });
   });
 
+  const deviceVoiceBox = document.getElementById('vm-devicevoice');
+  const autoSpeakBox = document.getElementById('vm-autospeak');
+  const testIdBtn = document.getElementById('vm-test-id');
+  const testEnBtn = document.getElementById('vm-test-en');
+  const syncDeviceVoiceUi = () => {
+    const on = deviceVoiceBox.checked;
+    autoSpeakBox.disabled = !on;
+    if (!on) autoSpeakBox.checked = false;
+    testIdBtn.disabled = !on;
+    testEnBtn.disabled = !on;
+    // Pilihan suara/kecepatan robot hanya relevan bila izinnya menyala.
+    document.getElementById('vm-id-voice').disabled = !on;
+    document.getElementById('vm-en-voice').disabled = !on;
+    backdrop.querySelectorAll('.speed-pill').forEach((p) => { p.disabled = !on; });
+    if (!on) stopSpeaking();
+  };
+  deviceVoiceBox.addEventListener('change', syncDeviceVoiceUi);
+  syncDeviceVoiceUi();
+
   const applyDraft = () => {
     const nm = capitalizeName(document.getElementById('vm-name').value);
     const idV = document.getElementById('vm-id-voice').value;
     const enV = document.getElementById('vm-en-voice').value;
-    const autoS = document.getElementById('vm-autospeak').checked;
-    setVoicePrefs({ enVoice: enV, idVoice: idV, rate: draftRate });
-    return { nm, idV, enV, autoS };
+    const deviceVoice = deviceVoiceBox.checked;
+    const autoS = deviceVoice && autoSpeakBox.checked;
+    setVoicePrefs({ enVoice: enV, idVoice: idV, rate: draftRate, deviceVoice });
+    return { nm, idV, enV, autoS, deviceVoice };
   };
 
-  document.getElementById('vm-test-id').addEventListener('click', () => {
-    const { nm } = applyDraft();
+  testIdBtn.addEventListener('click', () => {
+    const { nm, deviceVoice } = applyDraft();
+    if (!deviceVoice) return;
     playSfx('greet', true);
     speak(`Halo ${nm || 'teman kecil'}! Aku Sunny, yuk belajar sambil bermain!`, 'id', true);
   });
 
-  document.getElementById('vm-test-en').addEventListener('click', () => {
-    const { nm } = applyDraft();
+  testEnBtn.addEventListener('click', () => {
+    const { nm, deviceVoice } = applyDraft();
+    if (!deviceVoice) return;
     playSfx('greet', true);
     speak(`Hello ${nm || 'friend'}! I am Sunny. Let's learn and play together!`, 'en', true);
   });
 
   document.getElementById('vm-save').addEventListener('click', () => {
-    const { nm, idV, enV, autoS } = applyDraft();
+    const { nm, idV, enV, autoS, deviceVoice } = applyDraft();
     state.profile.name = nm;
     state.settings.idVoice = idV;
     state.settings.enVoice = enV;
     state.settings.speechRate = draftRate;
+    state.settings.deviceVoice = deviceVoice;
+    state.settings.deviceVoiceMigrated = true;
     state.settings.autoSpeak = autoS;
     state.settings.autoSpeakMigrated = true;
     saveState(state);
@@ -1245,9 +1313,24 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.getVoices();
 }
 
-// Register service worker for offline PWA use
+// Register service worker for offline PWA use. updateViaCache 'none'
+// membuat browser selalu memeriksa sw.js terbaru, dan saat versi baru
+// mengambil alih halaman dimuat ulang SEKALI (penjaga sessionStorage
+// mencegah reload loop) supaya HP tidak terjebak cache lama.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    try {
+      if (sessionStorage.getItem('sunnymath-sw-reloaded')) return;
+      sessionStorage.setItem('sunnymath-sw-reloaded', '1');
+    } catch { /* sessionStorage tidak tersedia: tetap muat ulang sekali */ }
+    location.reload();
+  });
+  navigator.serviceWorker
+    .register('./sw.js', { updateViaCache: 'none' })
+    .then((reg) => reg.update().catch(() => {}))
+    .catch(() => {});
 }
 
 render();
