@@ -82,6 +82,7 @@ Hugeicons Stroke Rounded, MIT (`assets/HUGEICONS-LICENSE.txt`). Gunakan `icon(na
 ## 5. Karakter dan ritme respons
 
 Sunny (matahari), Ollie (burung hantu), Pip (panda), Finn (rubah) dan Bibi (kelinci) bergaya 3D lembut. `src/components.js` memakai `assets/characters/{nama}.webp` sebagai `base` dan akhiran `-blink`, `-talk`, `-wave`, `-wave2`, `-happy`. Gerakkan mata, mulut dan lengan/sayap lewat frame, bukan sekadar menggoyang foto. Aksesori SVG mengikuti gambar.
+Gunakan potongan karakter transparan tanpa latar atau bingkai foto, dengan bayangan elips lembut di bawah karakter.
 
 | Keadaan | Urutan dan waktu yang dijadwalkan |
 |---|---|
