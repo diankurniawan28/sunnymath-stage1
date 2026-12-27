@@ -56,13 +56,44 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Static mesh: colour at the edges, pale centre behind the learning cards. */
+body, body[data-world="home"] {
+  --world-base: #FFFCF1;
+  --world-a: rgba(255, 209, 91, .32);
+  --world-b: rgba(132, 206, 255, .27);
+  --world-c: rgba(99, 224, 189, .24);
+}
+body[data-world="intro"] {
+  --world-base: #FFF8EF;
+  --world-a: rgba(255, 167, 109, .31);
+  --world-b: rgba(255, 158, 191, .26);
+  --world-c: rgba(184, 158, 244, .18);
+}
+body[data-world="math"] {
+  --world-base: #F3FAFF;
+  --world-a: rgba(91, 175, 255, .28);
+  --world-b: rgba(69, 212, 197, .22);
+  --world-c: rgba(255, 219, 107, .23);
+}
+body[data-world="english"] {
+  --world-base: #FCF7FF;
+  --world-a: rgba(161, 126, 235, .20);
+  --world-b: rgba(245, 112, 171, .19);
+  --world-c: rgba(255, 176, 125, .28);
+}
+body[data-world="science"] {
+  --world-base: #F3FFF7;
+  --world-a: rgba(101, 199, 105, .20);
+  --world-b: rgba(72, 222, 199, .24);
+  --world-c: rgba(137, 206, 255, .25);
+}
 body {
+  background-color: var(--world-base);
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(255, 209, 102, 0.28) 0%, transparent 32%),
-    radial-gradient(circle at 88% 18%, rgba(77, 150, 255, 0.18) 0%, transparent 30%),
-    radial-gradient(circle at 80% 88%, rgba(46, 196, 182, 0.16) 0%, transparent 34%),
-    radial-gradient(circle at 16% 85%, rgba(255, 117, 151, 0.14) 0%, transparent 28%);
-  background-attachment: fixed;
+    radial-gradient(ellipse 72% 48% at 5% 4%, var(--world-a), transparent),
+    radial-gradient(ellipse 60% 55% at 98% 21%, var(--world-b), transparent),
+    radial-gradient(ellipse 80% 57% at 87% 96%, var(--world-c), transparent),
+    radial-gradient(ellipse 53% 46% at 0% 79%, var(--world-b), transparent);
 }
 
 button {

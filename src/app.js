@@ -61,6 +61,7 @@ setVoicePrefs({
 let view = state.onboarded && !missingFields(state.profile).length ? 'home' : 'welcome';
 let intro = createIntro(state);
 let activeSubject = 'math';
+let homeWorld = 'home'; // Neutral until a subject tab is tapped.
 let parentUnlocked = false;
 let gateQuestion = null;
 let buddyLineIdx = 0;
@@ -176,7 +177,22 @@ function launchConfetti(pieces = 42) {
   }
 }
 
+function syncWorld() {
+  let world = 'home';
+  if (view === 'welcome') world = 'intro';
+  else if (view === 'home') world = homeWorld;
+  else if (view === 'learn' || view === 'quiz' || view === 'result') {
+    const session = view === 'quiz' ? quiz : view === 'result' ? lastResult : null;
+    if (!session?.isDaily) {
+      const unit = view === 'learn' ? activeUnit : session?.unit;
+      world = SUBJECTS.find(subject => subject.units.includes(unit))?.id || activeSubject;
+    }
+  }
+  document.body.dataset.world = world;
+}
+
 function syncChrome() {
+  syncWorld();
   const mode = state.settings.lang;
   $stars.textContent = String(state.totalStars || 0);
   $streak.textContent = String(state.streak || 0);
@@ -337,6 +353,8 @@ function renderHome() {
       playSfx('tap', state.settings.sound);
       stopSpeaking();
       activeSubject = btn.dataset.subject;
+      homeWorld = activeSubject;
+      syncWorld();
       renderHome();
     });
   });
