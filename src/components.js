@@ -8,9 +8,9 @@ const preloaded = [];
 const motion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const randomMs = (min, max) => Math.round(min + Math.random() * (max - min));
 const framePath = (id, frame = '') => `assets/characters/${id}${frame ? '-' + frame : ''}.webp`;
-const wave = ['wave', '', 'wave', ''];
+const wave = ['wave', 'wave2', 'wave', 'wave2'];
 const reactions = {
-  happy: { frames: wave, delay: 200 },
+  happy: { frames: [...wave, 'wave'], delay: 290 },
   celebrate: { frames: ['happy'], delay: 850 },
   encourage: { frames: ['blink'], delay: 300 }
 };
@@ -54,8 +54,8 @@ function talk(a, open = true) {
 function idle(a) {
   const now = Date.now();
   if (now >= a.waveAt) {
-    a.waveAt = now + randomMs(10000, 18000);
-    return sequence(a, wave, 160);
+    a.waveAt = now + randomMs(6000, 9000);
+    return sequence(a, wave, 290);
   }
   if (now >= a.blinkAt) {
     a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
@@ -72,7 +72,7 @@ function resume(a) {
   const now = Date.now();
   if (!(a.blinkAt > now)) a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
   if (a.quiet) a.waveAt = Infinity;
-  else if (!Number.isFinite(a.waveAt) || a.waveAt <= now) a.waveAt = now + randomMs(10000, 18000);
+  else if (!a.waveAt || !Number.isFinite(a.waveAt)) a.waveAt = now + randomMs(6000, 9000);
   idle(a);
 }
 
@@ -123,6 +123,7 @@ function syncCharacters() {
     const reduced = !!motion?.matches;
     if (a.quiet === quiet && a.talking === talking && a.reduced === reduced) return;
     if (a.quiet !== quiet) a.blinkAt = a.waveAt = 0;
+    if (talking || reduced) a.waveAt = 0;
     Object.assign(a, { quiet, talking, reduced });
     el.classList.toggle('is-speaking', talking);
     if (quiet || reduced) clearReaction(a);
@@ -133,7 +134,7 @@ function syncCharacters() {
 if (typeof document !== 'undefined') {
   if (typeof Image !== 'undefined') {
     for (const id of ['sunny', 'ollie', 'pip', 'finn', 'bibi']) {
-      for (const frame of ['', 'blink', 'talk', 'wave', 'happy']) {
+      for (const frame of ['', 'blink', 'talk', 'wave', 'wave2', 'happy']) {
         const img = new Image();
         const path = framePath(id, frame);
         if (frame) img.onerror = () => failedVariant(path);
@@ -180,6 +181,7 @@ export function reactCharacter(root, kind) {
   if (!a || a.quiet || a.reduced || a.fallback) return;
   clearReaction(a);
   void el.offsetWidth;
+  a.waveAt = 0;
   a.reaction = `character-react-${kind}`;
   el.classList.add(a.reaction);
   const { frames, delay } = reactions[kind];
