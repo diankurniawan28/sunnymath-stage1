@@ -61,7 +61,10 @@ function drawRig(a, now) {
     const ramp = Math.min(1, p * 6, (1 - p) * 6);
     const mix = ramp * ramp * (3 - 2 * ramp);
     if (a.reaction === 'happy') {
-      angle += (dir * (26 + 20 * Math.sin(elapsed / 1000 * 10)) - angle) * mix;
+      const rampHappy = Math.max(0, Math.min(1, elapsed / 150, (durations.happy - elapsed) / 450));
+      const mixHappy = rampHappy * rampHappy * (3 - 2 * rampHappy);
+      angle += (dir * (42 - 20 * Math.cos(elapsed / 1000 * 5.7)) - angle) * mixHappy;
+      lift += 3.5 * mixHappy * Math.abs(Math.sin(elapsed / 1000 * 2.85));
     } else if (a.reaction === 'celebrate') {
       lift += 9 * Math.sin(Math.PI * p) ** 2;
       angle += (dir * (28 + 22 * Math.sin(elapsed / 1000 * 12)) - angle) * mix;
@@ -222,6 +225,7 @@ export function reactCharacter(root, kind) {
   a.reaction = kind;
   a.started = performance.now();
   el.classList.add(`character-react-${kind}`);
+  scheduleRigs();
 }
 
 function characterImage(name, fallback, overlay) {
