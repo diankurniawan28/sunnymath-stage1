@@ -1,6 +1,6 @@
 # SunnyMath — panduan desain untuk agen
 
-Baca sebelum mengubah UI. Utamakan soal yang mudah dibaca, kontrol yang mudah disentuh, dan karakter yang merespons anak. Gunakan kembali komponen yang ada. Acuan: `styles.css`, `index.html`, `src/` dan `sw.js` pada `sunnymath-stage1-v19`. Dokumen ini bukan aset aplikasi; jangan masukkan ke `ASSETS`.
+Baca sebelum mengubah UI. Utamakan soal yang mudah dibaca, kontrol yang mudah disentuh, dan karakter yang merespons anak. Gunakan kembali komponen yang ada. Acuan: `styles.css`, `index.html`, `src/` dan `sw.js` pada `sunnymath-stage1-v20`. Dokumen ini bukan aset aplikasi; jangan masukkan ke `ASSETS`.
 
 ## 1. Warna dan dunia belajar
 
@@ -118,3 +118,9 @@ Gerak CSS pendamping saat diam maksimal `2px`, `0.8deg`, skala `1.01`. Periode S
 - Pertahankan target sentuh besar sesuai tabel. Periksa di HP sempit, dengan nama panjang dan mode EN/ID. Jangan mengecilkan tombol hanya agar ikon muat.
 - Batasi diff pada permintaan. Jangan mengubah atau menghapus fitur yang sudah baik. Pisahkan usulan dari keadaan aktual; perbarui panduan bila token benar-benar berubah.
 - QC 2–3 lapis sebelum serah: (1) tinjau diff dan sintaks; (2) uji alur, suara, frame dan tampilan di browser/HP; (3) setelah deploy yang diizinkan, cek versi cache, aset dan perilaku di situs live. Jangan menyatakan live sudah benar berdasarkan hasil lokal saja. Laporkan pemeriksaan yang belum terkonfirmasi.
+
+## 9. Aset pendukung — Tahap 5
+
+Lummi dilewati karena ketentuan watermark pada paket gratis ambigu. Akses gratis tanpa watermark belum terverifikasi untuk tiap aset. Karakter utama tetap karya Muse.
+
+Dekorasi dibuat sendiri dengan CSS, tanpa unduhan tambahan. Di atas mesh statis, dua orb mengikuti palet `--world-*`: `--world-a` di kiri atas dan `--world-c` di kanan bawah. Orb bergerak perlahan selama 14 dan 18 detik per arah. Gelembung putih di sudut banner tetap statis. Semua dekorasi berada di belakang konten, memakai `pointer-events: none`, dan tidak dianimasikan saat `prefers-reduced-motion: reduce`.
