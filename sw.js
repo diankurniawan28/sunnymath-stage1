@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sunnymath-stage1-v22';
+const CACHE_NAME = 'sunnymath-stage1-v23';
 // Optional recordings must not block installation of the offline shell.
 const extraVoice = [
   'buddy-ollie', 'buddy-pip', 'buddy-finn', 'buddy-bibi',
@@ -24,7 +24,7 @@ const ASSETS = [
   './assets/characters/finn-alpha.webp',
   './assets/characters/bibi-alpha.webp',
   ...['sunny', 'ollie', 'pip', 'finn', 'bibi'].flatMap(id =>
-    ['blink', 'talk', 'wave', 'wave2', 'happy'].map(frame => `./assets/characters/${id}-${frame}-alpha.webp`)
+    ['blink', 'blinkhalf', 'talk', 'talkhalf', 'wave', 'wave2', 'happy'].map(frame => `./assets/characters/${id}-${frame}-alpha.webp`)
   ),
   './src/app.js',
   './src/intro.js',

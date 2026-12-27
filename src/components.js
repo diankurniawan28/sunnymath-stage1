@@ -8,23 +8,50 @@ const preloaded = [];
 const motion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const randomMs = (min, max) => Math.round(min + Math.random() * (max - min));
 const framePath = (id, frame = '') => `assets/characters/${id}${frame ? '-' + frame : ''}-alpha.webp`;
-const wave = ['wave', 'wave2', 'wave', 'wave2'];
+const step = (frame, delay, fade) => ({ frame, delay, fade });
+const wave = ['wave', 'wave2', 'wave', 'wave2'].map(frame => step(frame, 300, 210));
 const reactions = {
-  happy: { frames: [...wave, 'wave'], delay: 290 },
-  celebrate: { frames: ['happy'], delay: 850 },
-  encourage: { frames: ['blink'], delay: 300 }
+  happy: [...wave, wave[0]],
+  celebrate: [step('happy', 850, 170)],
+  encourage: [step('blinkhalf', 90, 80), step('blink', 160, 80), step('blinkhalf', 110, 80)]
 };
 
-function showFrame(a, frame = '') {
+// Keep front opaque throughout; only the incoming layer fades.
+function finishFade(a, commit = true) {
+  clearTimeout(a.fadeTimer);
+  if (commit && a.pending) a.img.src = a.pending;
+  a.back.style.transition = 'none';
+  a.back.style.opacity = '0';
+  a.pending = null;
+  a.current = a.img.getAttribute('src');
+}
+
+function showFrame(a, frame = '', fadeMs = 0) {
   const path = framePath(a.id, frame);
-  const src = brokenFrames.has(path) ? a.base : path;
-  if (a.img.getAttribute('src') !== src) a.img.src = src;
+  const src = a.reduced || brokenFrames.has(path) ? a.base : path;
+  if (a.current === src && !(a.reduced && a.pending)) return;
+  if (a.pending) finishFade(a, !a.reduced);
+  a.current = src;
+  if (!fadeMs || a.reduced) {
+    a.img.src = src;
+    return;
+  }
+  a.pending = src;
+  a.back.src = src;
+  void a.back.offsetWidth;
+  a.back.style.transition = `opacity ${fadeMs}ms cubic-bezier(.37,0,.63,1)`;
+  a.back.style.opacity = '1';
+  a.fadeTimer = setTimeout(() => finishFade(a), fadeMs);
 }
 
 function failedVariant(path) {
   brokenFrames.add(path);
   for (const a of actors.values()) {
-    if (a.img.getAttribute('src') === path) showFrame(a);
+    if (a.back.getAttribute('src') === path && a.pending === path) finishFade(a, false);
+    if (a.img.getAttribute('src') === path) {
+      a.img.src = a.base;
+      if (!a.pending) a.current = a.base;
+    }
   }
 }
 
@@ -37,38 +64,54 @@ function later(a, ms, next) {
   }, ms);
 }
 
-function sequence(a, frames, delay, index = 0) {
-  showFrame(a, frames[index]);
+function stopSway(a) {
+  a.sway?.cancel();
+  a.sway = null;
+}
+
+function sequence(a, steps, exitFade = steps[0].fade, index = 0) {
+  const { frame, delay, fade } = steps[index];
+  if (index === 0 && frame === 'wave') {
+    a.sway = a.el.animate?.([{ transform: 'rotate(-1.1deg)' }, { transform: 'rotate(1.1deg)' }], {
+      duration: 300, iterations: steps.length, direction: 'alternate', easing: 'ease-in-out'
+    });
+  }
+  showFrame(a, frame, fade);
   later(a, delay, () => {
-    if (index + 1 < frames.length) return sequence(a, frames, delay, index + 1);
+    if (index + 1 < steps.length) return sequence(a, steps, exitFade, index + 1);
     clearReaction(a);
-    resume(a);
+    resume(a, exitFade);
   });
 }
 
-function talk(a, open = true) {
-  showFrame(a, open ? 'talk' : '');
-  later(a, randomMs(140, 180), () => talk(a, !open));
+function talk(a, index = 0) {
+  const half = index % 2 === 0;
+  showFrame(a, half ? 'talkhalf' : index === 1 ? 'talk' : '', half ? 55 : 70);
+  const delay = half ? 60 : index === 1 ? randomMs(110, 150) : randomMs(90, 130);
+  later(a, delay, () => talk(a, (index + 1) % 4));
 }
 
 function idle(a) {
   const now = Date.now();
   if (now >= a.waveAt) {
     a.waveAt = now + randomMs(6000, 9000);
-    return sequence(a, wave, 290);
+    return sequence(a, wave);
   }
   if (now >= a.blinkAt) {
     a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
-    return sequence(a, ['blink'], randomMs(120, 180));
+    return sequence(a, [
+      step('blinkhalf', 70, 60), step('blink', randomMs(90, 140), 70), step('blinkhalf', 90, 80)
+    ], 90);
   }
   later(a, Math.min(a.blinkAt, a.waveAt) - now, () => idle(a));
 }
 
-function resume(a) {
+function resume(a, fadeMs = 100) {
   clearTimeout(a.timer);
+  stopSway(a);
   if (a.reduced || a.fallback) return showFrame(a);
   if (a.talking) return talk(a);
-  showFrame(a);
+  showFrame(a, '', fadeMs);
   const now = Date.now();
   if (!(a.blinkAt > now)) a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
   if (a.quiet) a.waveAt = Infinity;
@@ -77,6 +120,7 @@ function resume(a) {
 }
 
 function clearReaction(a) {
+  stopSway(a);
   if (a.reaction) a.el.classList.remove(a.reaction);
   a.reaction = null;
 }
@@ -85,18 +129,26 @@ function detach(a) {
   clearTimeout(a.timer);
   clearReaction(a);
   a.el.classList.remove('is-speaking');
-  a.img.onerror = null;
+  finishFade(a, false);
+  a.img.onerror = a.back.onerror = null;
   actors.delete(a.el);
 }
 
-function attach(el, img) {
+function attach(el, img, back) {
   const id = el.dataset.character;
-  const a = { el, img, id, base: framePath(id), fallback: el.classList.contains('character-fallback') };
+  const a = { el, img, back, id, base: framePath(id), current: img.getAttribute('src'),
+    pending: null, fallback: el.classList.contains('character-fallback') };
   actors.set(el, a);
+  back.onerror = () => {
+    const src = back.getAttribute('src');
+    if (src !== a.base) failedVariant(src);
+    else if (a.pending === src) finishFade(a, false);
+  };
   img.onerror = () => {
     const src = img.getAttribute('src');
     if (src !== a.base) return failedVariant(src);
     a.fallback = true;
+    finishFade(a, false);
     clearTimeout(a.timer);
     clearReaction(a);
     el.classList.add('character-fallback');
@@ -107,16 +159,17 @@ function attach(el, img) {
 function syncCharacters() {
   if (typeof document === 'undefined') return;
   for (const a of actors.values()) {
-    if (!a.el.isConnected || a.img.parentElement !== a.el) detach(a);
+    if (!a.el.isConnected || a.img.parentElement !== a.el || a.back.parentElement !== a.el) detach(a);
   }
   const primary = new Set(document.querySelectorAll(
     '#btn-mascot-greet .character-3d, #quiz-mascot .character-3d, ' +
     '#wardrobe-buddy .character-3d, .avatar-option[aria-pressed="true"] .character-3d'
   ));
   document.querySelectorAll('.character-3d').forEach(el => {
-    const img = el.querySelector('img');
-    if (!img) return;
-    const a = actors.get(el) || attach(el, img);
+    const img = el.querySelector('.character-frame-front');
+    const back = el.querySelector('.character-frame-back');
+    if (!img || !back) return;
+    const a = actors.get(el) || attach(el, img, back);
     const picker = el.closest('.avatar-option');
     const quiet = !!picker && picker.getAttribute('aria-pressed') !== 'true';
     const talking = speaking && !quiet && (!primary.size || primary.has(el));
@@ -134,7 +187,7 @@ function syncCharacters() {
 if (typeof document !== 'undefined') {
   if (typeof Image !== 'undefined') {
     for (const id of ['sunny', 'ollie', 'pip', 'finn', 'bibi']) {
-      for (const frame of ['', 'blink', 'talk', 'wave', 'wave2', 'happy']) {
+      for (const frame of ['', 'blink', 'blinkhalf', 'talk', 'talkhalf', 'wave', 'wave2', 'happy']) {
         const img = new Image();
         const path = framePath(id, frame);
         if (frame) img.onerror = () => failedVariant(path);
@@ -184,15 +237,15 @@ export function reactCharacter(root, kind) {
   a.waveAt = 0;
   a.reaction = `character-react-${kind}`;
   el.classList.add(a.reaction);
-  const { frames, delay } = reactions[kind];
-  sequence(a, frames, delay);
+  sequence(a, reactions[kind]);
 }
 
 function characterImage(name, fallback, overlay) {
   const id = name.toLowerCase();
   return `<span class="hero-mascot character-3d character-${id}" data-character="${id}">
-    <img src="${framePath(id)}" alt="${name}" loading="lazy" decoding="async"
+    <img class="character-frame character-frame-front" src="${framePath(id)}" alt="${name}" loading="lazy" decoding="async"
       onerror="this.parentElement.classList.add('character-fallback')">
+    <img class="character-frame character-frame-back" src="${framePath(id)}" alt="" aria-hidden="true" decoding="async">
     ${fallback}
     ${overlay ? `<svg class="character-overlay" viewBox="0 0 100 100" aria-hidden="true">${overlay}</svg>` : ''}
   </span>`;

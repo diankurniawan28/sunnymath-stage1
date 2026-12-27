@@ -2245,10 +2245,15 @@ button:focus-visible, input:focus-visible {
 /* 3D portraits keep the existing hero-mascot dimensions. */
 .intro .avatar-option, .intro .avatar-option[aria-pressed="true"] { background:none; border-color:transparent; box-shadow:none; }
 .intro .avatar-option[aria-pressed="true"] > span:last-child { color:var(--ink); text-decoration:underline 3px var(--sun-dark); text-underline-offset:3px; }
-.character-3d { position:relative; display:inline-block; vertical-align:middle; }
+.character-3d {
+  position:relative; display:inline-block; vertical-align:middle; transform-origin:50% 85%;
+  animation:character-arrive 200ms cubic-bezier(.37,0,.63,1);
+}
+@keyframes character-arrive { from { opacity:.25; } to { opacity:1; } }
+.character-frame-back { position:absolute; inset:0; opacity:0; pointer-events:none; }
 .character-3d > img, .character-3d > svg { display:block; width:100%; height:100%; }
 .character-3d > img { object-fit:contain; }
-.character-3d > .character-overlay { position:absolute; inset:0; pointer-events:none; overflow:visible; }
+.character-3d > .character-overlay { position:absolute; inset:0; z-index:1; pointer-events:none; overflow:visible; }
 .character-3d:not(.character-fallback) > .character-original,
 .character-fallback > img, .character-fallback > .character-overlay { display:none; }
 
@@ -2262,7 +2267,7 @@ button:focus-visible, input:focus-visible {
 .character-3d > img, .character-3d > svg {
   transform-origin:50% 85%;
   animation-name:var(--motion); animation-duration:var(--beat);
-  animation-timing-function:ease-in-out; animation-iteration-count:var(--count);
+  animation-timing-function:cubic-bezier(.37,0,.63,1); animation-iteration-count:var(--count);
   animation-direction:var(--direction);
 }
 .character-3d::after {
@@ -2270,7 +2275,7 @@ button:focus-visible, input:focus-visible {
   inset:auto 18% 0; height:10%; border-radius:50%;
   background:radial-gradient(ellipse, rgba(38,48,66,.20), transparent 72%);
   animation-name:var(--shade); animation-duration:var(--beat);
-  animation-timing-function:ease-in-out; animation-iteration-count:var(--count);
+  animation-timing-function:cubic-bezier(.37,0,.63,1); animation-iteration-count:var(--count);
   animation-direction:var(--direction);
 }
 .character-3d.is-speaking { --motion:character-talk; --shade:talk-shadow; --beat:.38s; --direction:alternate; }
@@ -2340,7 +2345,8 @@ button:focus-visible, input:focus-visible {
   button, .unit-card, .badge-card, .count-item, .learn-dot, .toast,
   .progress-fill, .family-progress-fill, .mini-bar > div { transition: none !important; }
   .stagger-in, button:hover, button:active, .unit-card:hover { transform: none !important; }
-  .character-3d > img, .character-3d > svg, .character-3d::after { animation:none !important; }
+  .character-3d, .character-3d > img, .character-3d > svg, .character-3d::after { animation:none !important; transition:none !important; }
+  .character-frame-back { opacity:0 !important; }
 }
 
 /* Decorative Hugeicons; keep touch targets independent of glyph size. */
