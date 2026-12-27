@@ -5,18 +5,18 @@ let speaking = false;
 const actors = new Map();
 let rigFrame = null;
 const rigs = {
-  sunny: { pivot:[475,330], eyes:[[200,300,35],[400,300,35]], lid:'#f7b733', mouth:[300,385,38,26] },
-  ollie: { pivot:[190,380], eyes:[[240,240,40],[400,250,40]], lid:'#f3ead2', mouth:[320,292,20,13] },
-  pip: { pivot:[460,450], eyes:[[220,275,30],[380,265,30]], lid:'#2b2b2b', mouth:[300,327,22,15] },
-  finn: { pivot:[195,430], eyes:[[260,260,28],[400,265,28]], lid:'#f59a3c', mouth:[330,327,30,21] },
-  bibi: { pivot:[215,470], eyes:[[280,280,24],[400,280,24]], lid:'#e6def5', mouth:[340,343,24,17] }
+  sunny: { pivot:[470,330], dir:1, eyes:[[225,288,30],[390,285,30]], lid:'#f4b428', mouth:[300,375,46,38] },
+  ollie: { pivot:[205,375], dir:-1, eyes:[[258,235,36],[392,238,36]], lid:'#eee2c4', mouth:[322,305,30,26] },
+  pip: { pivot:[465,440], dir:1, eyes:[[245,255,28],[395,242,28]], lid:'#3e3832', mouth:[315,325,34,28] },
+  finn: { pivot:[215,370], dir:-1, eyes:[[258,230,28],[392,228,28]], lid:'#f08c2d', mouth:[325,325,40,34] },
+  bibi: { pivot:[240,430], dir:-1, eyes:[[272,275,24],[397,275,24]], lid:'#c6b7e2', mouth:[335,350,34,30] }
 };
-const rigPath = (id, part) => `assets/characters/rig-${id}-${part}-v24.webp`;
+const rigPath = (id, part) => `assets/characters/rig-${id}-${part}-v25.webp`;
 const basePath = id => `assets/characters/${id}-alpha.webp`;
-const durations = { happy: 1600, celebrate: 900, encourage: 650 };
+const durations = { happy: 2600, celebrate: 900, encourage: 650 };
 const preloaded = [];
 const motion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
-const nextBlink = now => now + 2200 + Math.random() * 2000;
+const nextBlink = now => now + 2400 + Math.random() * 1800;
 
 function clearReaction(a) {
   if (a.reaction) a.el.classList.remove(`character-react-${a.reaction}`);
@@ -29,6 +29,7 @@ function resetRig(a) {
   if (a.overlay) a.overlay.style.transform = 'none';
   a.el.style.removeProperty('--rig-shadow');
   a.lids.forEach(lid => lid.setAttribute('ry', '0'));
+  a.lashes.forEach(lash => lash.setAttribute('opacity', '0'));
   a.mouth.setAttribute('ry', '0');
   a.blinkStart = null;
 }
@@ -36,12 +37,15 @@ function resetRig(a) {
 function drawRig(a, now) {
   const t = now / 1000;
   const breath = Math.sin(t * 2 + a.phase);
-  let angle = Math.sin(t * 1.7 + a.phase) * (a.quiet ? 4 : 8);
-  let lift = 1.5 * breath;
-  let tilt = .7 * Math.sin(t * 1.5 + a.phase);
+  const { dir } = a.rig;
+  const swing = Math.sin(t * 2.2 + a.phase);
+  let angle = dir * (a.quiet ? 8 + 6 * swing : 14 + 11 * swing);
+  let lift = 2.5 * breath;
+  let tilt = 1.2 * Math.sin(t * 1.5 + a.phase);
   let mouth = 0;
   if (a.talking) {
-    mouth = .54 + .32 * Math.sin(t * 21) + .14 * Math.sin(t * 34);
+    const syllable = Math.abs(Math.sin(t * 9) + .4 * Math.sin(t * 23));
+    mouth = Math.max(.12, Math.min(1, .18 + .82 * syllable / 1.4));
     tilt += .85 * Math.sin(t * 8);
     lift += .8 * Math.sin(t * 8);
   }
@@ -49,18 +53,18 @@ function drawRig(a, now) {
     a.blinkStart = now;
     a.blinkAt = nextBlink(now);
   }
-  const blink = a.blinkStart === null ? 1 : (now - a.blinkStart) / 300;
-  let closed = blink < 1 ? Math.sin(Math.PI * blink) : 0;
+  const blink = a.blinkStart === null ? 1 : (now - a.blinkStart) / 420;
+  let closed = Math.max(0, Math.min(1, blink / .35, (1 - blink) / .35));
   if (a.reaction) {
     const elapsed = Math.max(0, now - a.started);
     const p = Math.min(1, elapsed / durations[a.reaction]);
     const ramp = Math.min(1, p * 6, (1 - p) * 6);
     const mix = ramp * ramp * (3 - 2 * ramp);
     if (a.reaction === 'happy') {
-      angle += (22 * Math.sin(elapsed / 1000 * 11) - angle) * mix;
+      angle += (dir * (26 + 20 * Math.sin(elapsed / 1000 * 10)) - angle) * mix;
     } else if (a.reaction === 'celebrate') {
       lift += 9 * Math.sin(Math.PI * p) ** 2;
-      angle += (24 * Math.sin(4 * Math.PI * p) - angle) * mix;
+      angle += (dir * (28 + 22 * Math.sin(elapsed / 1000 * 12)) - angle) * mix;
       mouth = Math.max(mouth, .95 * mix);
     } else {
       closed = Math.sin(Math.PI * p);
@@ -69,12 +73,13 @@ function drawRig(a, now) {
     if (p === 1) clearReaction(a);
   }
   a.arm.style.transform = `rotate(${angle.toFixed(3)}deg)`;
-  const pose = `translateY(${-lift}px) rotate(${tilt}deg) scale(${1 + .008 * breath})`;
+  const pose = `translateY(${-lift}px) rotate(${tilt}deg) scale(${1 + .012 * breath})`;
   a.stage.style.transform = pose;
   if (a.overlay) a.overlay.style.transform = pose;
   a.el.style.setProperty('--rig-shadow', (1 - .025 * lift).toFixed(3));
   if (closed || a.closed) {
-    a.lids.forEach((lid, i) => lid.setAttribute('ry', a.rig.eyes[i][2] * closed));
+    a.lids.forEach((lid, i) => lid.setAttribute('ry', a.rig.eyes[i][2] * 1.05 * closed));
+    a.lashes.forEach(lash => lash.setAttribute('opacity', closed));
   }
   if (mouth || a.open) a.mouth.setAttribute('ry', a.rig.mouth[3] * mouth);
   a.closed = closed;
@@ -113,7 +118,8 @@ function detach(a) {
 function attach(el, stage) {
   const a = {
     el, stage, host: el.closest('#btn-mascot-greet'), rig: rigs[el.dataset.character], arm: stage.querySelector('.rig-arm'),
-    lids: stage.querySelectorAll('.rig-lid'), mouth: stage.querySelector('.rig-mouth'),
+    lids: stage.querySelectorAll('.rig-lid'), lashes: stage.querySelectorAll('.rig-lash'),
+    mouth: stage.querySelector('.rig-mouth'),
     overlay: el.querySelector('.character-overlay'), phase: Math.random() * Math.PI * 2,
     blinkStart: null, fallback: el.classList.contains('character-fallback')
   };
@@ -130,7 +136,7 @@ function attach(el, stage) {
 
 function syncCharacters() {
   if (typeof document === 'undefined') return;
-  // The greeting button replaces its portrait at 1500 ms, just before the wave ends.
+  // The greeting button replaces its portrait at 1500 ms, midway through the wave.
   let greeting;
   for (const a of actors.values()) {
     if (a.el.isConnected && a.stage.parentElement === a.el) continue;
@@ -228,6 +234,7 @@ function characterImage(name, fallback, overlay) {
       <img class="rig-layer rig-arm" src="${rigPath(id, 'arm')}" alt="" style="transform-origin:${origin}" decoding="async">
       <svg class="rig-face" viewBox="0 0 640 640" aria-hidden="true">
         ${eyes.map(([cx, cy, r]) => `<ellipse class="rig-lid" cx="${cx}" cy="${cy}" rx="${r}" ry="0" fill="${lid}"/>`).join('')}
+        ${eyes.map(([cx, cy, r]) => `<path class="rig-lash" d="M ${cx - r * .8} ${cy} Q ${cx} ${cy + r * .75} ${cx + r * .8} ${cy}" stroke="${id === 'pip' ? '#f0eade' : '#46302d'}" stroke-width="6" fill="none" stroke-linecap="round" opacity="0"/>`).join('')}
         <ellipse class="rig-mouth" cx="${x}" cy="${y}" rx="${rx}" ry="0" fill="#8e2f35" opacity="0.92"/>
       </svg>
     </span>
