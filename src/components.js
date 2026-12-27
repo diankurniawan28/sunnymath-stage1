@@ -7,11 +7,11 @@ let rigFrame = null;
 const rigs = {
   sunny: { pivot:[470,330], dir:1, wave:[-28,18], tap:[-32,38], eyes:[[225,288,30],[390,285,30]], lid:'#f4b428', mouth:[300,375,46,38] },
   ollie: { pivot:[205,375], dir:-1, wave:[-62,-22], tap:[-72,5], eyes:[[258,235,36],[392,238,36]], lid:'#eee2c4', mouth:[322,305,30,26] },
-  pip: { pivot:[465,440], dir:1, wave:[-18,15], tap:[-26,40], eyes:[[245,255,28],[395,242,28]], lid:'#3e3832', mouth:[315,325,34,28] },
-  finn: { pivot:[215,370], dir:-1, wave:[-75,-15], tap:[-66,4], eyes:[[258,230,28],[392,228,28]], lid:'#f08c2d', mouth:[325,325,40,34] },
+  pip: { pivot:[465,440], dir:1, wave:[-8,25], tap:[-8,48], eyes:[[245,255,28],[395,242,28]], lid:'#3e3832', mouth:[315,325,34,28] },
+  finn: { pivot:[190,390], dir:-1, wave:[-40,-2], tap:[-42,14], ver:'v29', eyes:[[258,230,28],[392,228,28]], lid:'#f08c2d', mouth:[325,325,40,34] },
   bibi: { pivot:[240,430], dir:-1, wave:[-60,-15], tap:[-70,5], eyes:[[272,275,24],[397,275,24]], lid:'#c6b7e2', mouth:[335,350,34,30] }
 };
-const rigPath = (id, part) => `assets/characters/rig-${id}-${part}-v25.webp`;
+const rigPath = (id, part) => `assets/characters/rig-${id}-${part}-${rigs[id]?.ver || 'v25'}.webp`;
 const basePath = id => `assets/characters/${id}-alpha.webp`;
 const durations = { happy: 2600, celebrate: 900, encourage: 650 };
 const preloaded = [];

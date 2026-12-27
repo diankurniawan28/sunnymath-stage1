@@ -87,6 +87,7 @@ Gunakan potongan karakter transparan tanpa latar atau bingkai foto, dengan bayan
 Lambai hingga 62° selama 2,6 detik, selebrasi hingga 50° selama 900 ms, penyemangat berupa kedip lambat. Mode reduced motion statis. Jika rig gagal, tampilkan `{nama}-alpha.webp`, lalu SVG cadangan.
 **v27:** Rentang target rotasi CSS absolut untuk lambaian dan selebrasi menggantikan batas sudut di atas: Sunny [−28°, 18°], Ollie [−62°, −22°], Pip [−18°, 15°], Finn [−75°, −15°], Bibi [−60°, −15°].
 **v28:** Ketuk/ganti buddy (`happy`) memakai `tap`: Sunny [−32°, 38°], Ollie [−72°, 5°], Pip [−26°, 40°], Finn [−66°, 4°], Bibi [−70°, 5°]. Lompatan hingga 11 px, skala +10% dan kemiringan ±6° mengikuti ayunan; idle tidak berubah dan selebrasi tetap memakai `wave` v27.
+**v29:** Pip memakai `tap:[-8,48]` dan `wave:[-8,25]` agar telapaknya tidak menutup wajah. Finn memakai rig v29 dengan lengan terangkat asli, pivot bahu `[190,390]`, `wave:[-40,-2]` dan `tap:[-42,14]`.
 
 | Keadaan | Urutan dan waktu yang dijadwalkan |
 |---|---|
