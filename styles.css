@@ -2203,54 +2203,48 @@ button:focus-visible, input:focus-visible {
   animation-direction:var(--direction);
 }
 .character-3d.is-speaking { --motion:character-talk; --shade:talk-shadow; --beat:.38s; --direction:alternate; }
-.character-3d.character-react-happy { --motion:character-happy; --shade:character-shadow; --beat:.7s; --count:1; }
-.character-3d.character-react-celebrate { --motion:character-celebrate; --shade:celebrate-shadow; --beat:.9s; --count:1; }
-.character-3d.character-react-encourage { --motion:character-encourage; --shade:none; --beat:.65s; --count:1; }
+.character-3d.character-react-happy { --motion:character-happy; --shade:character-shadow; --beat:.8s; --count:1; --direction:normal; }
+.character-3d.character-react-celebrate { --motion:character-celebrate; --shade:celebrate-shadow; --beat:.85s; --count:1; --direction:normal; }
+.character-3d.character-react-encourage { --motion:character-encourage; --shade:none; --beat:.3s; --count:1; --direction:normal; }
 @keyframes ollie-drift {
-  0%,100% { transform:rotate(-1.5deg); }
-  50% { transform:translateY(-6px) rotate(2deg) scale(1.02); }
+  50% { transform:translateY(-1px) rotate(.4deg) scale(1.005); }
 }
 @keyframes pip-breathe {
-  0%,100% { transform:rotate(-1deg); }
-  50% { transform:translateY(-5px) rotate(1.5deg) scale(1.03,1.05); }
+  50% { transform:translateY(-1px) scale(1.005,1.01); }
 }
 @keyframes finn-bounce {
-  0%,100% { transform:rotate(-3deg); }
-  50% { transform:translateY(-9px) rotate(3.5deg) scale(1.025); }
+  50% { transform:translateY(-2px) rotate(-.8deg) scale(1.005); }
 }
 @keyframes bibi-hop {
-  0%,100% { transform:scale(1.025,.96) rotate(-1deg); }
-  50% { transform:translateY(-12px) scale(1,1.03) rotate(2.5deg); }
+  50% { transform:translateY(-2px) scale(1,1.01) rotate(.5deg); }
 }
 @keyframes sunny-sway {
-  0%,100% { transform:rotate(-4deg); }
-  50% { transform:translateY(-6px) rotate(4.5deg) scale(1.05); }
+  50% { transform:translateY(-1.5px) rotate(.8deg) scale(1.01); }
 }
 @keyframes character-shadow {
   0%,100% { transform:scale(1); opacity:1; }
-  50% { transform:scale(.76); opacity:.55; }
+  50% { transform:scale(.95); opacity:.9; }
 }
 @keyframes character-talk {
-  from { transform:translateY(-3px) rotate(-2.5deg); }
-  to { transform:translateY(-9px) rotate(2.5deg) scale(1.03); }
+  from { transform:none; }
+  to { transform:translateY(-2px) scale(1.005); }
 }
 @keyframes talk-shadow {
-  from { transform:scale(.95); opacity:.9; }
-  to { transform:scale(.75); opacity:.55; }
+  from { transform:scale(1); opacity:1; }
+  to { transform:scale(.96); opacity:.92; }
 }
 @keyframes character-happy {
   0%,100% { transform:none; }
-  15% { transform:scale(1.05,.94) rotate(-4deg); }
-  45% { transform:translateY(-12px) rotate(6deg) scale(1.04); }
-  72% { transform:rotate(-4deg); }
-  88% { transform:rotate(2deg); }
+  15% { transform:scale(1.01,.98); }
+  45% { transform:translateY(-7px) rotate(1.5deg); }
+  72% { transform:rotate(-1deg); }
 }
 @keyframes character-celebrate {
   0%,100% { transform:none; }
-  24% { transform:translateY(-18px) rotate(-6deg) scale(1.05); }
-  50% { transform:scale(1.05,.94); }
-  74% { transform:translateY(-15px) rotate(6deg) scale(1.04); }
-  92% { transform:scale(1.03,.97); }
+  24% { transform:translateY(-14px) rotate(-2deg); }
+  50% { transform:scale(1.02,.97); }
+  74% { transform:translateY(-10px) rotate(2deg); }
+  92% { transform:scale(1.01,.98); }
 }
 @keyframes celebrate-shadow {
   0%,50%,100% { transform:scale(1); opacity:1; }
@@ -2258,8 +2252,8 @@ button:focus-visible, input:focus-visible {
 }
 @keyframes character-encourage {
   0%,100% { transform:none; }
-  25% { transform:translateX(-2px) rotate(-5deg); }
-  65% { transform:translateX(2px) rotate(5deg); }
+  25% { transform:translateX(-.5px) rotate(-.8deg); }
+  65% { transform:translateX(.5px) rotate(.8deg); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .character-3d.is-speaking > img, .character-3d.is-speaking > svg { will-change:transform; }

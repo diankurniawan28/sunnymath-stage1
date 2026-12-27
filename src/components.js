@@ -2,24 +2,159 @@
 
 let speechGeneration = 0;
 let speaking = false;
-const reactionTimers = new WeakMap();
+const actors = new Map();
+const brokenFrames = new Set();
+const preloaded = [];
+const motion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const randomMs = (min, max) => Math.round(min + Math.random() * (max - min));
+const framePath = (id, frame = '') => `assets/characters/${id}${frame ? '-' + frame : ''}.webp`;
+const wave = ['wave', '', 'wave', ''];
+const reactions = {
+  happy: { frames: wave, delay: 200 },
+  celebrate: { frames: ['happy'], delay: 850 },
+  encourage: { frames: ['blink'], delay: 300 }
+};
+
+function showFrame(a, frame = '') {
+  const path = framePath(a.id, frame);
+  const src = brokenFrames.has(path) ? a.base : path;
+  if (a.img.getAttribute('src') !== src) a.img.src = src;
+}
+
+function failedVariant(path) {
+  brokenFrames.add(path);
+  for (const a of actors.values()) {
+    if (a.img.getAttribute('src') === path) showFrame(a);
+  }
+}
+
+// One pending wake-up per portrait, shared by idle, speech and reactions.
+function later(a, ms, next) {
+  clearTimeout(a.timer);
+  a.timer = setTimeout(() => {
+    if (!a.el.isConnected) return detach(a);
+    next();
+  }, ms);
+}
+
+function sequence(a, frames, delay, index = 0) {
+  showFrame(a, frames[index]);
+  later(a, delay, () => {
+    if (index + 1 < frames.length) return sequence(a, frames, delay, index + 1);
+    clearReaction(a);
+    resume(a);
+  });
+}
+
+function talk(a, open = true) {
+  showFrame(a, open ? 'talk' : '');
+  later(a, randomMs(140, 180), () => talk(a, !open));
+}
+
+function idle(a) {
+  const now = Date.now();
+  if (now >= a.waveAt) {
+    a.waveAt = now + randomMs(10000, 18000);
+    return sequence(a, wave, 160);
+  }
+  if (now >= a.blinkAt) {
+    a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
+    return sequence(a, ['blink'], randomMs(120, 180));
+  }
+  later(a, Math.min(a.blinkAt, a.waveAt) - now, () => idle(a));
+}
+
+function resume(a) {
+  clearTimeout(a.timer);
+  if (a.reduced || a.fallback) return showFrame(a);
+  if (a.talking) return talk(a);
+  showFrame(a);
+  const now = Date.now();
+  if (!(a.blinkAt > now)) a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
+  if (a.quiet) a.waveAt = Infinity;
+  else if (!Number.isFinite(a.waveAt) || a.waveAt <= now) a.waveAt = now + randomMs(10000, 18000);
+  idle(a);
+}
+
+function clearReaction(a) {
+  if (a.reaction) a.el.classList.remove(a.reaction);
+  a.reaction = null;
+}
+
+function detach(a) {
+  clearTimeout(a.timer);
+  clearReaction(a);
+  a.el.classList.remove('is-speaking');
+  a.img.onerror = null;
+  actors.delete(a.el);
+}
+
+function attach(el, img) {
+  const id = el.dataset.character;
+  const a = { el, img, id, base: framePath(id), fallback: el.classList.contains('character-fallback') };
+  actors.set(el, a);
+  img.onerror = () => {
+    const src = img.getAttribute('src');
+    if (src !== a.base) return failedVariant(src);
+    a.fallback = true;
+    clearTimeout(a.timer);
+    clearReaction(a);
+    el.classList.add('character-fallback');
+  };
+  return a;
+}
+
+function syncCharacters() {
+  if (typeof document === 'undefined') return;
+  for (const a of actors.values()) {
+    if (!a.el.isConnected || a.img.parentElement !== a.el) detach(a);
+  }
+  const primary = new Set(document.querySelectorAll(
+    '#btn-mascot-greet .character-3d, #quiz-mascot .character-3d, ' +
+    '#wardrobe-buddy .character-3d, .avatar-option[aria-pressed="true"] .character-3d'
+  ));
+  document.querySelectorAll('.character-3d').forEach(el => {
+    const img = el.querySelector('img');
+    if (!img) return;
+    const a = actors.get(el) || attach(el, img);
+    const picker = el.closest('.avatar-option');
+    const quiet = !!picker && picker.getAttribute('aria-pressed') !== 'true';
+    const talking = speaking && !quiet && (!primary.size || primary.has(el));
+    const reduced = !!motion?.matches;
+    if (a.quiet === quiet && a.talking === talking && a.reduced === reduced) return;
+    if (a.quiet !== quiet) a.blinkAt = a.waveAt = 0;
+    Object.assign(a, { quiet, talking, reduced });
+    el.classList.toggle('is-speaking', talking);
+    if (quiet || reduced) clearReaction(a);
+    if (!a.reaction) resume(a);
+  });
+}
+
+if (typeof document !== 'undefined') {
+  if (typeof Image !== 'undefined') {
+    for (const id of ['sunny', 'ollie', 'pip', 'finn', 'bibi']) {
+      for (const frame of ['', 'blink', 'talk', 'wave', 'happy']) {
+        const img = new Image();
+        const path = framePath(id, frame);
+        if (frame) img.onerror = () => failedVariant(path);
+        img.src = path;
+        preloaded.push(img);
+      }
+    }
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncCharacters).observe(document, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed']
+    });
+  }
+  if (motion?.addEventListener) motion.addEventListener('change', syncCharacters);
+  else motion?.addListener?.(syncCharacters);
+  syncCharacters();
+}
 
 function setCharacterSpeech(active) {
   speaking = active;
-  if (typeof document === 'undefined') return;
-  if (!active) {
-    document.querySelectorAll('.character-3d.is-speaking')
-      .forEach(el => el.classList.remove('is-speaking'));
-    return;
-  }
-  // Yang bicara karakter utamanya saja (buddy aktif / terpilih); bila tidak
-  // ada penanda utama (mis. Sunny di pembuka), semua yang tampil bergerak.
-  const primary = document.querySelectorAll(
-    '#btn-mascot-greet .character-3d, #quiz-mascot .character-3d, ' +
-    '#wardrobe-buddy .character-3d, .avatar-option[aria-pressed="true"] .character-3d'
-  );
-  const targets = primary.length ? primary : document.querySelectorAll('.character-3d');
-  targets.forEach(el => el.classList.add('is-speaking'));
+  syncCharacters();
 }
 
 export function beginCharacterSpeech() {
@@ -40,21 +175,21 @@ export function reactCharacter(root, kind) {
   const target = typeof root === 'string' ? document.querySelector(root) : root;
   const el = target?.matches?.('.character-3d') ? target : target?.querySelector?.('.character-3d');
   if (!el) return;
-  clearTimeout(reactionTimers.get(el));
-  el.classList.remove('character-react-happy', 'character-react-celebrate', 'character-react-encourage');
+  syncCharacters();
+  const a = actors.get(el);
+  if (!a || a.quiet || a.reduced || a.fallback) return;
+  clearReaction(a);
   void el.offsetWidth;
-  const reaction = `character-react-${kind}`;
-  el.classList.add(reaction);
-  reactionTimers.set(el, setTimeout(() => {
-    el.classList.remove(reaction);
-    reactionTimers.delete(el);
-  }, { happy: 700, celebrate: 900, encourage: 650 }[kind]));
+  a.reaction = `character-react-${kind}`;
+  el.classList.add(a.reaction);
+  const { frames, delay } = reactions[kind];
+  sequence(a, frames, delay);
 }
 
 function characterImage(name, fallback, overlay) {
   const id = name.toLowerCase();
-  return `<span class="hero-mascot character-3d character-${id}${speaking ? ' is-speaking' : ''}" data-character="${id}">
-    <img src="assets/characters/${name.toLowerCase()}.webp" alt="${name}" loading="lazy" decoding="async"
+  return `<span class="hero-mascot character-3d character-${id}" data-character="${id}">
+    <img src="${framePath(id)}" alt="${name}" loading="lazy" decoding="async"
       onerror="this.parentElement.classList.add('character-fallback')">
     ${fallback}
     ${overlay ? `<svg class="character-overlay" viewBox="0 0 100 100" aria-hidden="true">${overlay}</svg>` : ''}
