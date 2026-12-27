@@ -1,6 +1,6 @@
 # SunnyMath — panduan desain untuk agen
 
-Baca sebelum mengubah UI. Utamakan soal yang mudah dibaca, kontrol yang mudah disentuh, dan karakter yang merespons anak. Gunakan kembali komponen yang ada. Acuan: `styles.css`, `index.html`, `src/` dan `sw.js` pada `sunnymath-stage1-v18`. Dokumen ini bukan aset aplikasi; jangan masukkan ke `ASSETS`.
+Baca sebelum mengubah UI. Utamakan soal yang mudah dibaca, kontrol yang mudah disentuh, dan karakter yang merespons anak. Gunakan kembali komponen yang ada. Acuan: `styles.css`, `index.html`, `src/` dan `sw.js` pada `sunnymath-stage1-v19`. Dokumen ini bukan aset aplikasi; jangan masukkan ke `ASSETS`.
 
 ## 1. Warna dan dunia belajar
 
@@ -103,11 +103,13 @@ Gerak CSS pendamping saat diam maksimal `2px`, `0.8deg`, skala `1.01`. Periode S
 - TTS perangkat mati secara bawaan. Hanya orang tua yang boleh mengaktifkannya secara eksplisit; pembacaan otomatis juga memerlukan `autoSpeak`. Hormati tombol suara mati. Batalkan suara lama saat berpindah fitur.
 - Ikuti `src/lines.js`: perempuan **“bintang kecil”**, tidak pernah “jagoan”; laki-laki **“jagoan”**; belum dipilih **“anak hebat”**. Setiap buddy memperkenalkan nama dan hewannya lewat klip `buddy-{nama}` sesuai bahasa, bukan satu sapaan generik.
 
-## 7. Gerak UI — RENCANA TAHAP 4 (belum diterapkan)
+## 7. Gerak UI — TAHAP 4 DITERAPKAN
 
-**Saat ini:** CSS memakai beberapa kurva, misalnya `ease` pada `.pop` dan `cubic-bezier(0.34, 1.56, 0.64, 1)` pada progres. `prefers-reduced-motion: reduce` menghentikan pergantian frame melalui JS dan animasi gambar, SVG serta bayangan karakter melalui CSS. Belum ada aturan menyeluruh untuk efek UI seperti konfeti, `.wiggle` atau denyut mikrofon.
-
-**Rencana, bukan token aktif:** satukan easing ceria, munculkan kartu secara berurutan (*stagger reveal*) dan gulirkan angka bintang (*rolling number*). Wajib hormati `prefers-reduced-motion`: tampilkan kartu dan angka akhir langsung, tanpa penundaan atau gerak dekoratif. Jangan menunda aksi atau suara.
+- `--ease-cheer: cubic-bezier(0.34, 1.56, 0.64, 1)` untuk pop, transform tombol utama, pilihan jawaban, kartu unit, tab, pembukaan halaman/modal dan progres. Jangan terapkan pantulan pada warna atau ritme karakter.
+- `.stagger-in` pada tab mapel, kartu unit dan stiker serta `:nth-child` pada chip/tile pelajaran: elemen muncul dari `translateY(8px) scale(.97)` selama 350 ms. Jeda `--stagger-i` × 50 ms per kelompok, maksimum 400 ms. Klik tetap aktif. Ganti buddy/aksesori tidak mengulang animasi stiker.
+- `#header-stars`: kenaikan dihitung dari angka tampil dengan `requestAnimationFrame` dan perlambatan kubik selama 600 ms. Sinkronisasi baru membatalkan animasi lama; nilai sama atau turun langsung ditampilkan. Jangan tambahkan `aria-live` pada penghitung.
+- Setiap jawaban benar memancarkan 12 bintang kecil selama 800 ms, tanpa menangkap sentuhan. Konfeti combo dan hasil tetap terpisah.
+- `prefers-reduced-motion: reduce`: tampilkan kartu dan angka akhir langsung; lewati pembuatan bintang dan konfeti. Matikan animasi masuk, pop, goyang, melayang, denyut mikrofon dan transisi tombol/kartu. Karakter tetap memakai frame dasar statis. Jangan menunda aksi atau suara.
 
 ## 8. Aksesibilitas dan aturan kerja
 

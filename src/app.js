@@ -163,7 +163,60 @@ function showToast(msg) {
   showToast._timer = setTimeout(() => $toast.classList.remove('show'), 2200);
 }
 
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let starFrame = null;
+let starTarget = 0;
+
+function updateHeaderStars() {
+  if (starFrame !== null) cancelAnimationFrame(starFrame);
+  starFrame = null;
+  const from = Number($stars.textContent);
+  const to = state.totalStars || 0;
+  const increasing = to > starTarget && to > from;
+  starTarget = to;
+  if (!increasing || reducedMotion?.matches || typeof requestAnimationFrame !== 'function') {
+    $stars.textContent = String(to);
+    return;
+  }
+  let start;
+  function tick(now) {
+    start ??= now;
+    const t = Math.min(1, (now - start) / 600);
+    if (t === 1 || reducedMotion?.matches) {
+      $stars.textContent = String(to);
+      starFrame = null;
+      return;
+    }
+    const value = String(from + Math.floor((to - from) * (1 - (1 - t) ** 3)));
+    if ($stars.textContent !== value) $stars.textContent = value;
+    starFrame = requestAnimationFrame(tick);
+  }
+  starFrame = requestAnimationFrame(tick);
+}
+
+function celebrateStars(anchorEl) {
+  if (reducedMotion?.matches) return;
+  const rect = anchorEl.getBoundingClientRect();
+  const burst = document.createElement('div');
+  burst.className = 'answer-burst';
+  burst.setAttribute('aria-hidden', 'true');
+  burst.style.left = `${rect.left + rect.width / 2}px`;
+  burst.style.top = `${rect.top + rect.height / 2}px`;
+  const colors = ['--sun', '--coral', '--sky', '--mint'];
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6;
+    const star = document.createElement('span');
+    star.style.background = `var(${colors[i % colors.length]})`;
+    star.style.setProperty('--dx', `${Math.cos(angle) * (rect.width / 2 + 28)}px`);
+    star.style.setProperty('--dy', `${Math.sin(angle) * (rect.height / 2 + 22)}px`);
+    burst.appendChild(star);
+  }
+  document.body.appendChild(burst);
+  setTimeout(() => burst.remove(), 800);
+}
+
 function launchConfetti(pieces = 42) {
+  if (reducedMotion?.matches) return;
   const colors = ['#FFB703', '#FF6B6B', '#4D96FF', '#2EC4B6', '#4CC36D', '#9B5DE5'];
   for (let i = 0; i < pieces; i++) {
     const el = document.createElement('div');
@@ -194,7 +247,7 @@ function syncWorld() {
 function syncChrome() {
   syncWorld();
   const mode = state.settings.lang;
-  $stars.textContent = String(state.totalStars || 0);
+  updateHeaderStars();
   $streak.textContent = String(state.streak || 0);
   $soundBtn.innerHTML = icon(state.settings.sound ? 'volume' : 'volume-off');
   $soundBtn.classList.toggle('muted', !state.settings.sound);
@@ -277,11 +330,11 @@ function renderHome() {
     </section>
 
     <div class="subject-tabs" role="tablist" aria-label="Subjects">
-      ${SUBJECTS.map((s) => {
+      ${SUBJECTS.map((s, i) => {
         const subStars = s.units.reduce((acc, u) => acc + (state.units[u.id]?.stars || 0), 0);
         const subMax = s.units.length * 3;
         return `
-          <button type="button" role="tab" aria-selected="${s.id === activeSubject}" class="subject-tab ${s.id} ${s.id === activeSubject ? 'active' : ''}" data-subject="${s.id}">
+          <button type="button" role="tab" aria-selected="${s.id === activeSubject}" class="subject-tab ${s.id} stagger-in ${s.id === activeSubject ? 'active' : ''}" style="--stagger-i:${i}" data-subject="${s.id}">
             <span class="st-icon">${icon(s.icon)}</span>
             <strong>${mode === 'id' ? s.idName : s.en}</strong>
             <small>${icon('star', 'ui-icon-sm')} ${subStars}/${subMax}</small>
@@ -295,11 +348,11 @@ function renderHome() {
     </div>
 
     <section class="units-grid">
-      ${currentSub.units.map((u) => {
+      ${currentSub.units.map((u, i) => {
         const uState = state.units[u.id] || { stars: 0, sessions: 0 };
         const stars = uState.stars || 0;
         return `
-          <article class="unit-card" style="--accent:${u.color}; --accent-soft:${u.soft};">
+          <article class="unit-card stagger-in" style="--stagger-i:${Math.min(i, 8)}; --accent:${u.color}; --accent-soft:${u.soft};">
             <div class="unit-top">
               <div class="unit-icon" aria-hidden="true">${u.emoji}</div>
               <div class="unit-stars" aria-label="${stars} out of 3 stars">${renderStars(stars)}</div>
@@ -647,6 +700,7 @@ function renderQuiz() {
           quiz.correct += 1;
           quiz.combo += 1;
         }
+        celebrateStars(btn);
         btn.classList.add('correct', 'pop');
         optButtons.forEach((b) => (b.disabled = true));
 
@@ -791,7 +845,7 @@ function renderResult() {
   });
 }
 
-function renderStickers() {
+function renderStickers(reveal = true) {
   const mode = state.settings.lang;
   const buddy = getBuddy(state.profile.avatar);
   const curAcc = state.profile.accessory || 'none';
@@ -829,10 +883,10 @@ function renderStickers() {
     </div>
 
     <section class="badges-grid">
-      ${BADGES.map((b) => {
+      ${BADGES.map((b, i) => {
         const unlocked = state.badges.includes(b.id);
         return `
-          <div class="badge-card ${unlocked ? 'pop' : 'locked'}">
+          <div class="badge-card ${reveal ? 'stagger-in' : ''} ${unlocked ? '' : 'locked'}" style="--stagger-i:${Math.min(i, 8)}">
             <div class="badge-emoji">${unlocked ? b.emoji : icon('lock', 'ui-icon-lg')}</div>
             <h3>${mode === 'id' ? b.id_name : b.en}</h3>
             <p>${mode === 'en' ? b.descEn : mode === 'id' ? b.descId : `${b.descEn}`}</p>
@@ -848,7 +902,7 @@ function renderStickers() {
     saveState(state);
     playSfx('greet', state.settings.sound);
     playFeature(`buddy-${next.name.toLowerCase()}`);
-    renderStickers();
+    renderStickers(false);
     reactCharacter('#wardrobe-buddy', 'happy');
   });
 
@@ -861,7 +915,7 @@ function renderStickers() {
       playSfx('combo', state.settings.sound);
       launchConfetti(18);
       react(['accessory']);
-      renderStickers();
+      renderStickers(false);
       reactCharacter('#wardrobe-buddy', 'celebrate');
     });
   });

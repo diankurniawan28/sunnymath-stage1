@@ -28,6 +28,7 @@
   --leaf: #4CC36D;
   --leaf-dark: #2E9B4C;
 
+  --ease-cheer: cubic-bezier(0.34, 1.56, 0.64, 1);
   --radius-sm: 14px;
   --radius-md: 22px;
   --radius-lg: 28px;
@@ -269,7 +270,7 @@ button:focus-visible, input:focus-visible {
 .app-main {
   flex: 1;
   margin-top: 18px;
-  animation: fadeSlideIn 0.28s ease;
+  animation: fadeSlideIn 0.28s var(--ease-cheer);
 }
 
 @keyframes fadeSlideIn {
@@ -295,7 +296,24 @@ button:focus-visible, input:focus-visible {
   50% { transform: translateY(-6px); }
 }
 
-.pop { animation: popBounce 0.32s ease; }
+.pop { animation: popBounce 0.32s var(--ease-cheer); }
+
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+}
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(1) { --stagger-i: 0; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(2) { --stagger-i: 1; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(3) { --stagger-i: 2; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(4) { --stagger-i: 3; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(5) { --stagger-i: 4; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(6) { --stagger-i: 5; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(7) { --stagger-i: 6; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(8) { --stagger-i: 7; }
+#lesson-stage :is(.shape-chip, .phonics-tile, .num-tile):nth-child(n+9) { --stagger-i: 8; }
+.stagger-in, #lesson-stage :is(.shape-chip, .phonics-tile, .num-tile) {
+  animation: cardReveal .35s var(--ease-cheer) backwards;
+  animation-delay: calc(var(--stagger-i, 0) * 50ms);
+}
 .wiggle { animation: wiggle 0.38s ease; }
 .float { animation: floatSlow 3.2s ease-in-out infinite; }
 
@@ -312,7 +330,7 @@ button:focus-visible, input:focus-visible {
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 600;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s;
+  transition: transform 0.12s var(--ease-cheer), box-shadow 0.12s ease, filter 0.15s;
   user-select: none;
 }
 
@@ -585,7 +603,7 @@ button:focus-visible, input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.16s var(--ease-cheer), box-shadow 0.16s ease;
   position: relative;
   overflow: hidden;
 }
@@ -706,7 +724,7 @@ button:focus-visible, input:focus-visible {
   height: 100%;
   background: linear-gradient(90deg, var(--leaf), var(--mint));
   border-radius: var(--radius-pill);
-  transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: width 0.35s var(--ease-cheer);
   position: relative;
 }
 
@@ -1180,7 +1198,7 @@ button:focus-visible, input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  transition: transform 0.12s ease, border-color 0.14s, background 0.14s, box-shadow 0.12s;
+  transition: transform 0.12s var(--ease-cheer), border-color 0.14s, background 0.14s, box-shadow 0.12s;
 }
 
 .option-btn:hover:not(:disabled) {
@@ -1597,6 +1615,25 @@ button:focus-visible, input:focus-visible {
 
 /* ---------- Confetti & Toast ---------- */
 
+.answer-burst {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+}
+.answer-burst > span {
+  position: absolute;
+  inset: -5px auto auto -5px;
+  width: 10px;
+  height: 10px;
+  clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 61%, 80% 100%, 50% 78%, 20% 100%, 30% 61%, 0 38%, 38% 35%);
+  animation: answerSpark .8s ease-out forwards;
+}
+@keyframes answerSpark {
+  from { opacity: 0; transform: translate(calc(var(--dx) * .55), calc(var(--dy) * .55)) scale(.6); }
+  18% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(110deg) scale(1.15); }
+}
+
 #confetti-layer {
   position: fixed;
   inset: 0;
@@ -1674,7 +1711,7 @@ button:focus-visible, input:focus-visible {
   gap: 3px;
   font-family: var(--font-display);
   box-shadow: 0 4px 0 var(--border);
-  transition: transform 0.13s ease, border-color 0.15s, background 0.15s;
+  transition: transform 0.13s var(--ease-cheer), border-color 0.15s, background 0.15s;
 }
 
 .subject-tab:hover { transform: translateY(-2px); }
@@ -2002,10 +2039,11 @@ button:focus-visible, input:focus-visible {
   place-items: center;
   padding: 18px;
   z-index: 80;
-  animation: fadeSlideIn 0.18s ease;
+  animation: fadeSlideIn 0.18s var(--ease-cheer);
 }
 
 .modal-card {
+  animation: cardReveal .26s var(--ease-cheer);
   background: var(--surface);
   border: 3px solid var(--border);
   border-radius: var(--radius-lg);
@@ -2290,6 +2328,16 @@ button:focus-visible, input:focus-visible {
   .character-3d.is-speaking > img, .character-3d.is-speaking > svg { will-change:transform; }
 }
 @media (prefers-reduced-motion: reduce) {
+  #lesson-stage :is(.shape-chip, .phonics-tile, .num-tile),
+  .stagger-in, .pop, .wiggle, .float, .mic-btn.listening, .app-main,
+  .modal-backdrop, .modal-card, .confetti-piece, .answer-burst > span {
+    animation: none !important;
+  }
+  .stagger-in:not(.locked) { opacity: 1; }
+  .confetti-piece, .answer-burst { display: none; }
+  button, .unit-card, .badge-card, .count-item, .learn-dot, .toast,
+  .progress-fill, .family-progress-fill, .mini-bar > div { transition: none !important; }
+  .stagger-in, button:hover, button:active, .unit-card:hover { transform: none !important; }
   .character-3d > img, .character-3d > svg, .character-3d::after { animation:none !important; }
 }
 
