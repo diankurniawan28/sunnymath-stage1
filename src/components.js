@@ -5,11 +5,11 @@ let speaking = false;
 const actors = new Map();
 let rigFrame = null;
 const rigs = {
-  sunny: { pivot:[470,330], dir:1, wave:[-28,18], eyes:[[225,288,30],[390,285,30]], lid:'#f4b428', mouth:[300,375,46,38] },
-  ollie: { pivot:[205,375], dir:-1, wave:[-62,-22], eyes:[[258,235,36],[392,238,36]], lid:'#eee2c4', mouth:[322,305,30,26] },
-  pip: { pivot:[465,440], dir:1, wave:[-18,15], eyes:[[245,255,28],[395,242,28]], lid:'#3e3832', mouth:[315,325,34,28] },
-  finn: { pivot:[215,370], dir:-1, wave:[-75,-15], eyes:[[258,230,28],[392,228,28]], lid:'#f08c2d', mouth:[325,325,40,34] },
-  bibi: { pivot:[240,430], dir:-1, wave:[-60,-15], eyes:[[272,275,24],[397,275,24]], lid:'#c6b7e2', mouth:[335,350,34,30] }
+  sunny: { pivot:[470,330], dir:1, wave:[-28,18], tap:[-32,38], eyes:[[225,288,30],[390,285,30]], lid:'#f4b428', mouth:[300,375,46,38] },
+  ollie: { pivot:[205,375], dir:-1, wave:[-62,-22], tap:[-72,5], eyes:[[258,235,36],[392,238,36]], lid:'#eee2c4', mouth:[322,305,30,26] },
+  pip: { pivot:[465,440], dir:1, wave:[-18,15], tap:[-26,40], eyes:[[245,255,28],[395,242,28]], lid:'#3e3832', mouth:[315,325,34,28] },
+  finn: { pivot:[215,370], dir:-1, wave:[-75,-15], tap:[-66,4], eyes:[[258,230,28],[392,228,28]], lid:'#f08c2d', mouth:[325,325,40,34] },
+  bibi: { pivot:[240,430], dir:-1, wave:[-60,-15], tap:[-70,5], eyes:[[272,275,24],[397,275,24]], lid:'#c6b7e2', mouth:[335,350,34,30] }
 };
 const rigPath = (id, part) => `assets/characters/rig-${id}-${part}-v25.webp`;
 const basePath = id => `assets/characters/${id}-alpha.webp`;
@@ -41,6 +41,7 @@ function drawRig(a, now) {
   const swing = Math.sin(t * 2.2 + a.phase);
   let angle = dir * (a.quiet ? 8 + 6 * swing : 14 + 11 * swing);
   let lift = 2.5 * breath;
+  let scale = 1 + .012 * breath;
   let tilt = 1.2 * Math.sin(t * 1.5 + a.phase);
   let mouth = 0;
   if (a.talking) {
@@ -60,14 +61,17 @@ function drawRig(a, now) {
     const p = Math.min(1, elapsed / durations[a.reaction]);
     const ramp = Math.min(1, p * 6, (1 - p) * 6);
     const mix = ramp * ramp * (3 - 2 * ramp);
-    const [min, max] = a.rig.wave;
+    const [min, max] = a.reaction === 'happy' ? a.rig.tap : a.rig.wave;
     const mid = (min + max) / 2;
     const half = (max - min) / 2;
     if (a.reaction === 'happy') {
       const rampHappy = Math.max(0, Math.min(1, elapsed / 150, (durations.happy - elapsed) / 450));
       const mixHappy = rampHappy * rampHappy * (3 - 2 * rampHappy);
       angle += (mid - half * Math.cos(elapsed / 1000 * 5.7) - angle) * mixHappy;
-      lift += 3.5 * mixHappy * Math.abs(Math.sin(elapsed / 1000 * 2.85));
+      const hop = Math.abs(Math.sin(elapsed / 1000 * 2.85));
+      lift += 11 * mixHappy * hop;
+      tilt += 6 * mixHappy * Math.sin(elapsed / 1000 * 5.7);
+      scale += .10 * mixHappy * (.55 + .45 * hop);
     } else if (a.reaction === 'celebrate') {
       lift += 9 * Math.sin(Math.PI * p) ** 2;
       angle += (mid + half * Math.sin(elapsed / 1000 * 12) - angle) * mix;
@@ -79,10 +83,10 @@ function drawRig(a, now) {
     if (p === 1) clearReaction(a);
   }
   a.arm.style.transform = `rotate(${angle.toFixed(3)}deg)`;
-  const pose = `translateY(${-lift}px) rotate(${tilt}deg) scale(${1 + .012 * breath})`;
+  const pose = `translateY(${-lift}px) rotate(${tilt}deg) scale(${scale})`;
   a.stage.style.transform = pose;
   if (a.overlay) a.overlay.style.transform = pose;
-  a.el.style.setProperty('--rig-shadow', (1 - .025 * lift).toFixed(3));
+  a.el.style.setProperty('--rig-shadow', Math.max(.62, 1 - .025 * lift).toFixed(3));
   if (closed || a.closed) {
     a.lids.forEach((lid, i) => lid.setAttribute('ry', a.rig.eyes[i][2] * 1.05 * closed));
     a.lashes.forEach(lash => lash.setAttribute('opacity', closed));
