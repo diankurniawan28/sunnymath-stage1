@@ -7,7 +7,7 @@ const brokenFrames = new Set();
 const preloaded = [];
 const motion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const randomMs = (min, max) => Math.round(min + Math.random() * (max - min));
-const framePath = (id, frame = '') => `assets/characters/${id}${frame ? '-' + frame : ''}.webp`;
+const framePath = (id, frame = '') => `assets/characters/${id}${frame ? '-' + frame : ''}-alpha.webp`;
 const wave = ['wave', 'wave2', 'wave', 'wave2'];
 const reactions = {
   happy: { frames: [...wave, 'wave'], delay: 290 },
