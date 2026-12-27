@@ -5,11 +5,11 @@ let speaking = false;
 const actors = new Map();
 let rigFrame = null;
 const rigs = {
-  sunny: { pivot:[470,330], dir:1, eyes:[[225,288,30],[390,285,30]], lid:'#f4b428', mouth:[300,375,46,38] },
-  ollie: { pivot:[205,375], dir:-1, eyes:[[258,235,36],[392,238,36]], lid:'#eee2c4', mouth:[322,305,30,26] },
-  pip: { pivot:[465,440], dir:1, eyes:[[245,255,28],[395,242,28]], lid:'#3e3832', mouth:[315,325,34,28] },
-  finn: { pivot:[215,370], dir:-1, eyes:[[258,230,28],[392,228,28]], lid:'#f08c2d', mouth:[325,325,40,34] },
-  bibi: { pivot:[240,430], dir:-1, eyes:[[272,275,24],[397,275,24]], lid:'#c6b7e2', mouth:[335,350,34,30] }
+  sunny: { pivot:[470,330], dir:1, wave:[-28,18], eyes:[[225,288,30],[390,285,30]], lid:'#f4b428', mouth:[300,375,46,38] },
+  ollie: { pivot:[205,375], dir:-1, wave:[-62,-22], eyes:[[258,235,36],[392,238,36]], lid:'#eee2c4', mouth:[322,305,30,26] },
+  pip: { pivot:[465,440], dir:1, wave:[-18,15], eyes:[[245,255,28],[395,242,28]], lid:'#3e3832', mouth:[315,325,34,28] },
+  finn: { pivot:[215,370], dir:-1, wave:[-75,-15], eyes:[[258,230,28],[392,228,28]], lid:'#f08c2d', mouth:[325,325,40,34] },
+  bibi: { pivot:[240,430], dir:-1, wave:[-60,-15], eyes:[[272,275,24],[397,275,24]], lid:'#c6b7e2', mouth:[335,350,34,30] }
 };
 const rigPath = (id, part) => `assets/characters/rig-${id}-${part}-v25.webp`;
 const basePath = id => `assets/characters/${id}-alpha.webp`;
@@ -60,14 +60,17 @@ function drawRig(a, now) {
     const p = Math.min(1, elapsed / durations[a.reaction]);
     const ramp = Math.min(1, p * 6, (1 - p) * 6);
     const mix = ramp * ramp * (3 - 2 * ramp);
+    const [min, max] = a.rig.wave;
+    const mid = (min + max) / 2;
+    const half = (max - min) / 2;
     if (a.reaction === 'happy') {
       const rampHappy = Math.max(0, Math.min(1, elapsed / 150, (durations.happy - elapsed) / 450));
       const mixHappy = rampHappy * rampHappy * (3 - 2 * rampHappy);
-      angle += (dir * (42 - 20 * Math.cos(elapsed / 1000 * 5.7)) - angle) * mixHappy;
+      angle += (mid - half * Math.cos(elapsed / 1000 * 5.7) - angle) * mixHappy;
       lift += 3.5 * mixHappy * Math.abs(Math.sin(elapsed / 1000 * 2.85));
     } else if (a.reaction === 'celebrate') {
       lift += 9 * Math.sin(Math.PI * p) ** 2;
-      angle += (dir * (28 + 22 * Math.sin(elapsed / 1000 * 12)) - angle) * mix;
+      angle += (mid + half * Math.sin(elapsed / 1000 * 12) - angle) * mix;
       mouth = Math.max(mouth, .95 * mix);
     } else {
       closed = Math.sin(Math.PI * p);

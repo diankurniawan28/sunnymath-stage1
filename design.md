@@ -85,6 +85,7 @@ Sunny (matahari), Ollie (burung hantu), Pip (panda), Finn (rubah) dan Bibi (keli
 Gunakan potongan karakter transparan tanpa latar atau bingkai foto, dengan bayangan elips lembut di bawah karakter.
 **Rig kontinu v25 — aturan aktif, menggantikan semua acuan pose dan ritme lama di bagian ini:** satu `requestAnimationFrame` global menggerakkan badan, lengan terpisah ke arah luar (3–25°, pilihan nonaktif 2–14°), aksesori dan bayangan. Kelopak SVG dan garis bulu mata berkedip 420 ms tiap 2,4–4,2 detik; mulut mengikuti status suara tanpa mengganti gambar.
 Lambai hingga 62° selama 2,6 detik, selebrasi hingga 50° selama 900 ms, penyemangat berupa kedip lambat. Mode reduced motion statis. Jika rig gagal, tampilkan `{nama}-alpha.webp`, lalu SVG cadangan.
+**v27:** Rentang target rotasi CSS absolut untuk lambaian dan selebrasi menggantikan batas sudut di atas: Sunny [−28°, 18°], Ollie [−62°, −22°], Pip [−18°, 15°], Finn [−75°, −15°], Bibi [−60°, −15°].
 
 | Keadaan | Urutan dan waktu yang dijadwalkan |
 |---|---|
