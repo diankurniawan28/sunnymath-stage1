@@ -2245,94 +2245,24 @@ button:focus-visible, input:focus-visible {
 /* 3D portraits keep the existing hero-mascot dimensions. */
 .intro .avatar-option, .intro .avatar-option[aria-pressed="true"] { background:none; border-color:transparent; box-shadow:none; }
 .intro .avatar-option[aria-pressed="true"] > span:last-child { color:var(--ink); text-decoration:underline 3px var(--sun-dark); text-underline-offset:3px; }
-.character-3d {
-  position:relative; display:inline-block; vertical-align:middle; transform-origin:50% 85%;
-  animation:character-arrive 200ms cubic-bezier(.37,0,.63,1);
+.character-3d { position:relative; display:inline-block; vertical-align:middle; isolation:isolate; }
+.character-3d > .rig-stage, .rig-layer, .rig-face, .character-3d > .character-overlay {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; display:block;
+  pointer-events:none; transform-origin:50% 85%; animation:none;
 }
-@keyframes character-arrive { from { opacity:.25; } to { opacity:1; } }
-.character-frame-back { position:absolute; inset:0; opacity:0; pointer-events:none; }
-.character-3d > img, .character-3d > svg { display:block; width:100%; height:100%; }
-.character-3d > img { object-fit:contain; }
-.character-3d > .character-overlay { position:absolute; inset:0; z-index:1; pointer-events:none; overflow:visible; }
-.character-3d:not(.character-fallback) > .character-original,
-.character-fallback > img, .character-fallback > .character-overlay { display:none; }
-
-/* Keep portrait, SVG fallback and accessories on the same motion clock. */
-.character-3d { isolation:isolate; --count:infinite; --direction:normal; --shade:character-shadow; }
-.character-ollie { --motion:ollie-drift; --beat:3.6s; }
-.character-pip { --motion:pip-breathe; --beat:4.6s; }
-.character-finn { --motion:finn-bounce; --beat:2.4s; }
-.character-bibi { --motion:bibi-hop; --beat:1.8s; }
-.character-sunny { --motion:sunny-sway; --beat:3.2s; }
-.character-3d > img, .character-3d > svg {
-  transform-origin:50% 85%;
-  animation-name:var(--motion); animation-duration:var(--beat);
-  animation-timing-function:cubic-bezier(.37,0,.63,1); animation-iteration-count:var(--count);
-  animation-direction:var(--direction);
+.rig-layer, .rig-fallback-frame { object-fit:contain; }
+.character-3d > .character-overlay { z-index:1; overflow:visible; }
+.character-3d > .rig-fallback-frame, .character-3d > .character-original {
+  display:none; width:100%; height:100%;
 }
+.character-fallback > .rig-stage, .character-fallback.rig-base-failed > .character-overlay { display:none; }
+.character-fallback:not(.rig-base-failed) > .rig-fallback-frame,
+.character-fallback.rig-base-failed > .character-original { display:block; }
 .character-3d::after {
   content:''; position:absolute; z-index:-1; pointer-events:none;
   inset:auto 18% 0; height:10%; border-radius:50%;
   background:radial-gradient(ellipse, rgba(38,48,66,.20), transparent 72%);
-  animation-name:var(--shade); animation-duration:var(--beat);
-  animation-timing-function:cubic-bezier(.37,0,.63,1); animation-iteration-count:var(--count);
-  animation-direction:var(--direction);
-}
-.character-3d.is-speaking { --motion:character-talk; --shade:talk-shadow; --beat:.38s; --direction:alternate; }
-.character-3d.character-react-happy { --motion:character-happy; --shade:character-shadow; --beat:.8s; --count:1; --direction:normal; }
-.character-3d.character-react-celebrate { --motion:character-celebrate; --shade:celebrate-shadow; --beat:.85s; --count:1; --direction:normal; }
-.character-3d.character-react-encourage { --motion:character-encourage; --shade:none; --beat:.3s; --count:1; --direction:normal; }
-@keyframes ollie-drift {
-  50% { transform:translateY(-1px) rotate(.4deg) scale(1.005); }
-}
-@keyframes pip-breathe {
-  50% { transform:translateY(-1px) scale(1.005,1.01); }
-}
-@keyframes finn-bounce {
-  50% { transform:translateY(-2px) rotate(-.8deg) scale(1.005); }
-}
-@keyframes bibi-hop {
-  50% { transform:translateY(-2px) scale(1,1.01) rotate(.5deg); }
-}
-@keyframes sunny-sway {
-  50% { transform:translateY(-1.5px) rotate(.8deg) scale(1.01); }
-}
-@keyframes character-shadow {
-  0%,100% { transform:scale(1); opacity:1; }
-  50% { transform:scale(.95); opacity:.9; }
-}
-@keyframes character-talk {
-  from { transform:none; }
-  to { transform:translateY(-2px) scale(1.005); }
-}
-@keyframes talk-shadow {
-  from { transform:scale(1); opacity:1; }
-  to { transform:scale(.96); opacity:.92; }
-}
-@keyframes character-happy {
-  0%,100% { transform:none; }
-  15% { transform:scale(1.01,.98); }
-  45% { transform:translateY(-7px) rotate(1.5deg); }
-  72% { transform:rotate(-1deg); }
-}
-@keyframes character-celebrate {
-  0%,100% { transform:none; }
-  24% { transform:translateY(-14px) rotate(-2deg); }
-  50% { transform:scale(1.02,.97); }
-  74% { transform:translateY(-10px) rotate(2deg); }
-  92% { transform:scale(1.01,.98); }
-}
-@keyframes celebrate-shadow {
-  0%,50%,100% { transform:scale(1); opacity:1; }
-  24%,74% { transform:scale(.6); opacity:.4; }
-}
-@keyframes character-encourage {
-  0%,100% { transform:none; }
-  25% { transform:translateX(-.5px) rotate(-.8deg); }
-  65% { transform:translateX(.5px) rotate(.8deg); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .character-3d.is-speaking > img, .character-3d.is-speaking > svg { will-change:transform; }
+  transform:scale(var(--rig-shadow, 1));
 }
 @media (prefers-reduced-motion: reduce) {
   #lesson-stage :is(.shape-chip, .phonics-tile, .num-tile),
@@ -2345,8 +2275,8 @@ button:focus-visible, input:focus-visible {
   button, .unit-card, .badge-card, .count-item, .learn-dot, .toast,
   .progress-fill, .family-progress-fill, .mini-bar > div { transition: none !important; }
   .stagger-in, button:hover, button:active, .unit-card:hover { transform: none !important; }
-  .character-3d, .character-3d > img, .character-3d > svg, .character-3d::after { animation:none !important; transition:none !important; }
-  .character-frame-back { opacity:0 !important; }
+  .rig-stage, .rig-arm, .character-overlay, .character-3d::after { transform:none !important; }
+  .rig-lid, .rig-mouth { ry:0 !important; }
 }
 
 /* Decorative Hugeicons; keep touch targets independent of glyph size. */

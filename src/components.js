@@ -3,194 +3,174 @@
 let speechGeneration = 0;
 let speaking = false;
 const actors = new Map();
-const brokenFrames = new Set();
+let rigFrame = null;
+const rigs = {
+  sunny: { pivot:[475,330], eyes:[[200,300,35],[400,300,35]], lid:'#f7b733', mouth:[300,385,38,26] },
+  ollie: { pivot:[190,380], eyes:[[240,240,40],[400,250,40]], lid:'#f3ead2', mouth:[320,292,20,13] },
+  pip: { pivot:[460,450], eyes:[[220,275,30],[380,265,30]], lid:'#2b2b2b', mouth:[300,327,22,15] },
+  finn: { pivot:[195,430], eyes:[[260,260,28],[400,265,28]], lid:'#f59a3c', mouth:[330,327,30,21] },
+  bibi: { pivot:[215,470], eyes:[[280,280,24],[400,280,24]], lid:'#e6def5', mouth:[340,343,24,17] }
+};
+const rigPath = (id, part) => `assets/characters/rig-${id}-${part}-v24.webp`;
+const basePath = id => `assets/characters/${id}-alpha.webp`;
+const durations = { happy: 1600, celebrate: 900, encourage: 650 };
 const preloaded = [];
 const motion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
-const randomMs = (min, max) => Math.round(min + Math.random() * (max - min));
-const framePath = (id, frame = '') => `assets/characters/${id}${frame ? '-' + frame : ''}-alpha.webp`;
-const step = (frame, delay, fade) => ({ frame, delay, fade });
-const wave = ['wave', 'wave2', 'wave', 'wave2'].map(frame => step(frame, 300, 210));
-const reactions = {
-  happy: [...wave, wave[0]],
-  celebrate: [step('happy', 850, 170)],
-  encourage: [step('blinkhalf', 90, 80), step('blink', 160, 80), step('blinkhalf', 110, 80)]
-};
-
-// Keep front opaque throughout; only the incoming layer fades.
-function finishFade(a, commit = true) {
-  clearTimeout(a.fadeTimer);
-  if (commit && a.pending) a.img.src = a.pending;
-  a.back.style.transition = 'none';
-  a.back.style.opacity = '0';
-  a.pending = null;
-  a.current = a.img.getAttribute('src');
-}
-
-function showFrame(a, frame = '', fadeMs = 0) {
-  const path = framePath(a.id, frame);
-  const src = a.reduced || brokenFrames.has(path) ? a.base : path;
-  if (a.current === src && !(a.reduced && a.pending)) return;
-  if (a.pending) finishFade(a, !a.reduced);
-  a.current = src;
-  if (!fadeMs || a.reduced) {
-    a.img.src = src;
-    return;
-  }
-  a.pending = src;
-  a.back.src = src;
-  void a.back.offsetWidth;
-  a.back.style.transition = `opacity ${fadeMs}ms cubic-bezier(.37,0,.63,1)`;
-  a.back.style.opacity = '1';
-  a.fadeTimer = setTimeout(() => finishFade(a), fadeMs);
-}
-
-function failedVariant(path) {
-  brokenFrames.add(path);
-  for (const a of actors.values()) {
-    if (a.back.getAttribute('src') === path && a.pending === path) finishFade(a, false);
-    if (a.img.getAttribute('src') === path) {
-      a.img.src = a.base;
-      if (!a.pending) a.current = a.base;
-    }
-  }
-}
-
-// One pending wake-up per portrait, shared by idle, speech and reactions.
-function later(a, ms, next) {
-  clearTimeout(a.timer);
-  a.timer = setTimeout(() => {
-    if (!a.el.isConnected) return detach(a);
-    next();
-  }, ms);
-}
-
-function stopSway(a) {
-  a.sway?.cancel();
-  a.sway = null;
-}
-
-function sequence(a, steps, exitFade = steps[0].fade, index = 0) {
-  const { frame, delay, fade } = steps[index];
-  if (index === 0 && frame === 'wave') {
-    a.sway = a.el.animate?.([{ transform: 'rotate(-1.1deg)' }, { transform: 'rotate(1.1deg)' }], {
-      duration: 300, iterations: steps.length, direction: 'alternate', easing: 'ease-in-out'
-    });
-  }
-  showFrame(a, frame, fade);
-  later(a, delay, () => {
-    if (index + 1 < steps.length) return sequence(a, steps, exitFade, index + 1);
-    clearReaction(a);
-    resume(a, exitFade);
-  });
-}
-
-function talk(a, index = 0) {
-  const half = index % 2 === 0;
-  showFrame(a, half ? 'talkhalf' : index === 1 ? 'talk' : '', half ? 55 : 70);
-  const delay = half ? 60 : index === 1 ? randomMs(110, 150) : randomMs(90, 130);
-  later(a, delay, () => talk(a, (index + 1) % 4));
-}
-
-function idle(a) {
-  const now = Date.now();
-  if (now >= a.waveAt) {
-    a.waveAt = now + randomMs(6000, 9000);
-    return sequence(a, wave);
-  }
-  if (now >= a.blinkAt) {
-    a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
-    return sequence(a, [
-      step('blinkhalf', 70, 60), step('blink', randomMs(90, 140), 70), step('blinkhalf', 90, 80)
-    ], 90);
-  }
-  later(a, Math.min(a.blinkAt, a.waveAt) - now, () => idle(a));
-}
-
-function resume(a, fadeMs = 100) {
-  clearTimeout(a.timer);
-  stopSway(a);
-  if (a.reduced || a.fallback) return showFrame(a);
-  if (a.talking) return talk(a);
-  showFrame(a, '', fadeMs);
-  const now = Date.now();
-  if (!(a.blinkAt > now)) a.blinkAt = now + (a.quiet ? randomMs(3500, 6500) : randomMs(2400, 4500));
-  if (a.quiet) a.waveAt = Infinity;
-  else if (!a.waveAt || !Number.isFinite(a.waveAt)) a.waveAt = now + randomMs(6000, 9000);
-  idle(a);
-}
+const nextBlink = now => now + 2200 + Math.random() * 2000;
 
 function clearReaction(a) {
-  stopSway(a);
-  if (a.reaction) a.el.classList.remove(a.reaction);
+  if (a.reaction) a.el.classList.remove(`character-react-${a.reaction}`);
   a.reaction = null;
 }
 
-function detach(a) {
-  clearTimeout(a.timer);
+function resetRig(a) {
   clearReaction(a);
+  a.stage.style.transform = a.arm.style.transform = 'none';
+  if (a.overlay) a.overlay.style.transform = 'none';
+  a.el.style.removeProperty('--rig-shadow');
+  a.lids.forEach(lid => lid.setAttribute('ry', '0'));
+  a.mouth.setAttribute('ry', '0');
+  a.blinkStart = null;
+}
+
+function drawRig(a, now) {
+  const t = now / 1000;
+  const breath = Math.sin(t * 2 + a.phase);
+  let angle = Math.sin(t * 1.7 + a.phase) * (a.quiet ? 4 : 8);
+  let lift = 1.5 * breath;
+  let tilt = .7 * Math.sin(t * 1.5 + a.phase);
+  let mouth = 0;
+  if (a.talking) {
+    mouth = .54 + .32 * Math.sin(t * 21) + .14 * Math.sin(t * 34);
+    tilt += .85 * Math.sin(t * 8);
+    lift += .8 * Math.sin(t * 8);
+  }
+  if (now >= a.blinkAt) {
+    a.blinkStart = now;
+    a.blinkAt = nextBlink(now);
+  }
+  const blink = a.blinkStart === null ? 1 : (now - a.blinkStart) / 300;
+  let closed = blink < 1 ? Math.sin(Math.PI * blink) : 0;
+  if (a.reaction) {
+    const elapsed = Math.max(0, now - a.started);
+    const p = Math.min(1, elapsed / durations[a.reaction]);
+    const ramp = Math.min(1, p * 6, (1 - p) * 6);
+    const mix = ramp * ramp * (3 - 2 * ramp);
+    if (a.reaction === 'happy') {
+      angle += (22 * Math.sin(elapsed / 1000 * 11) - angle) * mix;
+    } else if (a.reaction === 'celebrate') {
+      lift += 9 * Math.sin(Math.PI * p) ** 2;
+      angle += (24 * Math.sin(4 * Math.PI * p) - angle) * mix;
+      mouth = Math.max(mouth, .95 * mix);
+    } else {
+      closed = Math.sin(Math.PI * p);
+      tilt += 2 * Math.sin(2 * Math.PI * p);
+    }
+    if (p === 1) clearReaction(a);
+  }
+  a.arm.style.transform = `rotate(${angle.toFixed(3)}deg)`;
+  const pose = `translateY(${-lift}px) rotate(${tilt}deg) scale(${1 + .008 * breath})`;
+  a.stage.style.transform = pose;
+  if (a.overlay) a.overlay.style.transform = pose;
+  a.el.style.setProperty('--rig-shadow', (1 - .025 * lift).toFixed(3));
+  if (closed || a.closed) {
+    a.lids.forEach((lid, i) => lid.setAttribute('ry', a.rig.eyes[i][2] * closed));
+  }
+  if (mouth || a.open) a.mouth.setAttribute('ry', a.rig.mouth[3] * mouth);
+  a.closed = closed;
+  a.open = mouth;
+}
+
+// One clock for every mounted puppet. No layout reads inside the loop.
+function runRigs(now) {
+  rigFrame = null;
+  for (const a of actors.values()) {
+    if (!a.el.isConnected) detach(a);
+    else if (!a.reduced && !a.fallback) drawRig(a, now);
+  }
+  scheduleRigs();
+}
+
+function scheduleRigs() {
+  for (const a of actors.values()) {
+    if (a.reduced || a.fallback) continue;
+    if (rigFrame === null && typeof requestAnimationFrame === 'function') rigFrame = requestAnimationFrame(runRigs);
+    return;
+  }
+  if (rigFrame !== null) {
+    cancelAnimationFrame(rigFrame);
+    rigFrame = null;
+  }
+}
+
+function detach(a) {
+  resetRig(a);
   a.el.classList.remove('is-speaking');
-  finishFade(a, false);
-  a.img.onerror = a.back.onerror = null;
+  a.stage.removeEventListener('error', a.fail, true);
   actors.delete(a.el);
 }
 
-function attach(el, img, back) {
-  const id = el.dataset.character;
-  const a = { el, img, back, id, base: framePath(id), current: img.getAttribute('src'),
-    pending: null, fallback: el.classList.contains('character-fallback') };
-  actors.set(el, a);
-  back.onerror = () => {
-    const src = back.getAttribute('src');
-    if (src !== a.base) failedVariant(src);
-    else if (a.pending === src) finishFade(a, false);
+function attach(el, stage) {
+  const a = {
+    el, stage, host: el.closest('#btn-mascot-greet'), rig: rigs[el.dataset.character], arm: stage.querySelector('.rig-arm'),
+    lids: stage.querySelectorAll('.rig-lid'), mouth: stage.querySelector('.rig-mouth'),
+    overlay: el.querySelector('.character-overlay'), phase: Math.random() * Math.PI * 2,
+    blinkStart: null, fallback: el.classList.contains('character-fallback')
   };
-  img.onerror = () => {
-    const src = img.getAttribute('src');
-    if (src !== a.base) return failedVariant(src);
+  a.fail = () => {
     a.fallback = true;
-    finishFade(a, false);
-    clearTimeout(a.timer);
-    clearReaction(a);
     el.classList.add('character-fallback');
+    resetRig(a);
+    scheduleRigs();
   };
+  stage.addEventListener('error', a.fail, true);
+  actors.set(el, a);
   return a;
 }
 
 function syncCharacters() {
   if (typeof document === 'undefined') return;
+  // The greeting button replaces its portrait at 1500 ms, just before the wave ends.
+  let greeting;
   for (const a of actors.values()) {
-    if (!a.el.isConnected || a.img.parentElement !== a.el || a.back.parentElement !== a.el) detach(a);
+    if (a.el.isConnected && a.stage.parentElement === a.el) continue;
+    if (a.host?.isConnected && a.reaction === 'happy') greeting = a;
+    detach(a);
   }
   const primary = new Set(document.querySelectorAll(
     '#btn-mascot-greet .character-3d, #quiz-mascot .character-3d, ' +
     '#wardrobe-buddy .character-3d, .avatar-option[aria-pressed="true"] .character-3d'
   ));
   document.querySelectorAll('.character-3d').forEach(el => {
-    const img = el.querySelector('.character-frame-front');
-    const back = el.querySelector('.character-frame-back');
-    if (!img || !back) return;
-    const a = actors.get(el) || attach(el, img, back);
+    const stage = el.querySelector('.rig-stage');
+    if (!stage || !rigs[el.dataset.character]) return;
+    const a = actors.get(el) || attach(el, stage);
+    if (greeting && a.host === greeting.host && a.rig === greeting.rig) {
+      a.phase = greeting.phase;
+      a.started = greeting.started;
+      a.reaction = 'happy';
+      el.classList.add('character-react-happy');
+    }
     const picker = el.closest('.avatar-option');
     const quiet = !!picker && picker.getAttribute('aria-pressed') !== 'true';
     const talking = speaking && !quiet && (!primary.size || primary.has(el));
     const reduced = !!motion?.matches;
     if (a.quiet === quiet && a.talking === talking && a.reduced === reduced) return;
-    if (a.quiet !== quiet) a.blinkAt = a.waveAt = 0;
-    if (talking || reduced) a.waveAt = 0;
+    if (a.reduced !== reduced) a.blinkAt = nextBlink(performance.now());
     Object.assign(a, { quiet, talking, reduced });
     el.classList.toggle('is-speaking', talking);
-    if (quiet || reduced) clearReaction(a);
-    if (!a.reaction) resume(a);
+    if (quiet) clearReaction(a);
+    if (reduced || a.fallback) resetRig(a);
+    else if (!talking && a.reaction !== 'celebrate') a.mouth.setAttribute('ry', '0');
   });
+  scheduleRigs();
 }
 
 if (typeof document !== 'undefined') {
   if (typeof Image !== 'undefined') {
-    for (const id of ['sunny', 'ollie', 'pip', 'finn', 'bibi']) {
-      for (const frame of ['', 'blink', 'blinkhalf', 'talk', 'talkhalf', 'wave', 'wave2', 'happy']) {
+    for (const id of Object.keys(rigs)) {
+      for (const path of [rigPath(id, 'body'), rigPath(id, 'arm'), basePath(id)]) {
         const img = new Image();
-        const path = framePath(id, frame);
-        if (frame) img.onerror = () => failedVariant(path);
         img.src = path;
         preloaded.push(img);
       }
@@ -233,19 +213,26 @@ export function reactCharacter(root, kind) {
   const a = actors.get(el);
   if (!a || a.quiet || a.reduced || a.fallback) return;
   clearReaction(a);
-  void el.offsetWidth;
-  a.waveAt = 0;
-  a.reaction = `character-react-${kind}`;
-  el.classList.add(a.reaction);
-  sequence(a, reactions[kind]);
+  a.reaction = kind;
+  a.started = performance.now();
+  el.classList.add(`character-react-${kind}`);
 }
 
 function characterImage(name, fallback, overlay) {
   const id = name.toLowerCase();
+  const { pivot, eyes, lid, mouth: [x, y, rx] } = rigs[id];
+  const origin = pivot.map(n => `${n / 640 * 100}%`).join(' ');
   return `<span class="hero-mascot character-3d character-${id}" data-character="${id}">
-    <img class="character-frame character-frame-front" src="${framePath(id)}" alt="${name}" loading="lazy" decoding="async"
-      onerror="this.parentElement.classList.add('character-fallback')">
-    <img class="character-frame character-frame-back" src="${framePath(id)}" alt="" aria-hidden="true" decoding="async">
+    <span class="rig-stage">
+      <img class="rig-layer rig-body" src="${rigPath(id, 'body')}" alt="${name}" decoding="async">
+      <img class="rig-layer rig-arm" src="${rigPath(id, 'arm')}" alt="" style="transform-origin:${origin}" decoding="async">
+      <svg class="rig-face" viewBox="0 0 640 640" aria-hidden="true">
+        ${eyes.map(([cx, cy, r]) => `<ellipse class="rig-lid" cx="${cx}" cy="${cy}" rx="${r}" ry="0" fill="${lid}"/>`).join('')}
+        <ellipse class="rig-mouth" cx="${x}" cy="${y}" rx="${rx}" ry="0" fill="#8e2f35" opacity="0.92"/>
+      </svg>
+    </span>
+    <img class="rig-fallback-frame" src="${basePath(id)}" alt="${name}" decoding="async"
+      onerror="this.parentElement.classList.add('rig-base-failed')">
     ${fallback}
     ${overlay ? `<svg class="character-overlay" viewBox="0 0 100 100" aria-hidden="true">${overlay}</svg>` : ''}
   </span>`;

@@ -83,7 +83,8 @@ Hugeicons Stroke Rounded, MIT (`assets/HUGEICONS-LICENSE.txt`). Gunakan `icon(na
 
 Sunny (matahari), Ollie (burung hantu), Pip (panda), Finn (rubah) dan Bibi (kelinci) bergaya 3D lembut. `src/components.js` memakai `assets/characters/{nama}.webp` sebagai `base` dan akhiran `-blink`, `-talk`, `-wave`, `-wave2`, `-happy`. Gerakkan mata, mulut dan lengan/sayap lewat frame, bukan sekadar menggoyang foto. Aksesori SVG mengikuti gambar.
 Gunakan potongan karakter transparan tanpa latar atau bingkai foto, dengan bayangan elips lembut di bawah karakter.
-**Gerak luwes v23 (menggantikan ritme lama di bawah):** gunakan crossfade dua lapis dengan timer terpisah, frame antara `blinkhalf` dan `talkhalf`, serta `wave` ↔ `wave2` tiap 300 ms dengan transisi 210 ms dan ayunan ±1,1°; tanpa gerak dalam mode reduced motion.
+**Rig kontinu v24 — aturan aktif, menggantikan semua acuan pose dan ritme lama di bagian ini:** satu `requestAnimationFrame` global menggerakkan badan, lengan terpisah (±8°, pilihan nonaktif ±4°), aksesori dan bayangan. Kelopak SVG berkedip 300 ms tiap 2,2–4,2 detik; mulut mengikuti status suara tanpa mengganti gambar.
+Lambai ±22° selama 1,6 detik, selebrasi ±24° selama 900 ms, penyemangat berupa kedip lambat. Mode reduced motion statis. Jika rig gagal, tampilkan `{nama}-alpha.webp`, lalu SVG cadangan.
 
 | Keadaan | Urutan dan waktu yang dijadwalkan |
 |---|---|
