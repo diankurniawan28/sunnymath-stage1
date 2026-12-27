@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sunnymath-stage1-v16';
+const CACHE_NAME = 'sunnymath-stage1-v17';
 // Optional recordings must not block installation of the offline shell.
 const extraVoice = [
   'buddy-ollie', 'buddy-pip', 'buddy-finn', 'buddy-bibi',
@@ -16,6 +16,8 @@ const ASSETS = [
   './index.html',
   './styles.css',
   './manifest.json',
+  './assets/icons.svg',
+  './src/icons.js',
   './assets/characters/sunny.webp',
   './assets/characters/ollie.webp',
   './assets/characters/pip.webp',

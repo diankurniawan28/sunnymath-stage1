@@ -21,10 +21,12 @@ import { SCIENCE_UNITS } from './science.js';
 import { bi, escapeHtml, t, UI } from './i18n.js';
 import { BADGES, loadState, recordSession, resetState, saveState } from './storage.js';
 
+import { icon } from './icons.js';
+
 const SUBJECTS = [
-  { id: 'math', emoji: '📐', en: 'Math', idName: 'Matematika', chip: 'Cambridge + Singapore Math', units: MATH_UNITS },
-  { id: 'english', emoji: '📖', en: 'English', idName: 'Bahasa Inggris', chip: 'Cambridge + UK Phonics', units: ENGLISH_UNITS },
-  { id: 'science', emoji: '🔬', en: 'Science', idName: 'Sains', chip: 'Cambridge + IB PYP / Finlandia', units: SCIENCE_UNITS }
+  { id: 'math', icon: 'math', en: 'Math', idName: 'Matematika', chip: 'Cambridge + Singapore Math', units: MATH_UNITS },
+  { id: 'english', icon: 'english', en: 'English', idName: 'Bahasa Inggris', chip: 'Cambridge + UK Phonics', units: ENGLISH_UNITS },
+  { id: 'science', icon: 'science', en: 'Science', idName: 'Sains', chip: 'Cambridge + IB PYP / Finlandia', units: SCIENCE_UNITS }
 ];
 
 const ALL_UNITS = [...MATH_UNITS, ...ENGLISH_UNITS, ...SCIENCE_UNITS];
@@ -178,7 +180,7 @@ function syncChrome() {
   const mode = state.settings.lang;
   $stars.textContent = String(state.totalStars || 0);
   $streak.textContent = String(state.streak || 0);
-  $soundBtn.textContent = state.settings.sound ? '🔊' : '🔇';
+  $soundBtn.innerHTML = icon(state.settings.sound ? 'volume' : 'volume-off');
   $soundBtn.classList.toggle('muted', !state.settings.sound);
 
   document.querySelectorAll('.lang-pill').forEach((btn) => {
@@ -213,7 +215,7 @@ function navigate(nextView) {
 
 function renderStars(count) {
   return [1, 2, 3]
-    .map((n) => `<span class="${n <= count ? '' : 'dim'}">⭐</span>`)
+    .map((n) => `<span class="${n <= count ? '' : 'dim'}">${icon('star')}</span>`)
     .join('');
 }
 
@@ -247,14 +249,14 @@ function renderHome() {
         <div class="hero-copy">
           <h1>${nameGreeting(getChildName(), mode)}</h1>
           <p id="buddy-fact">${escapeHtml(mode === 'en' ? phrase.en : phrase.id)}</p>
-          <button type="button" class="speech-bubble" id="btn-bubble-greet" aria-label="${t('Hear a greeting','Dengar sapaan',mode)}">🔊 <span>${bi(greeting.en, greeting.id, mode)}</span></button>
+          <button type="button" class="speech-bubble" id="btn-bubble-greet" aria-label="${t('Hear a greeting','Dengar sapaan',mode)}">${icon('volume')} <span>${bi(greeting.en, greeting.id, mode)}</span></button>
         </div>
       </div>
       <div class="hero-cta">
         <button type="button" class="btn btn-sky" id="btn-daily">
-          ⚡ ${mode === 'id' ? UI.home.dailyBtn.id : UI.home.dailyBtn.en}
+          ${icon('zap')} ${mode === 'id' ? UI.home.dailyBtn.id : UI.home.dailyBtn.en}
         </button>
-        <div class="progress-mini">⭐ ${earnedUnitStars}/${maxStars} • ${masteredCount}/${ALL_UNITS.length} ${t('mastered', 'tuntas', mode)}</div>
+        <div class="progress-mini">${icon('star', 'ui-icon-sm')} ${earnedUnitStars}/${maxStars} • ${masteredCount}/${ALL_UNITS.length} ${t('mastered', 'tuntas', mode)}</div>
       </div>
     </section>
 
@@ -264,15 +266,15 @@ function renderHome() {
         const subMax = s.units.length * 3;
         return `
           <button type="button" role="tab" aria-selected="${s.id === activeSubject}" class="subject-tab ${s.id} ${s.id === activeSubject ? 'active' : ''}" data-subject="${s.id}">
-            <span class="st-icon">${s.emoji}</span>
+            <span class="st-icon">${icon(s.icon)}</span>
             <strong>${mode === 'id' ? s.idName : s.en}</strong>
-            <small>⭐ ${subStars}/${subMax}</small>
+            <small>${icon('star', 'ui-icon-sm')} ${subStars}/${subMax}</small>
           </button>`;
       }).join('')}
     </div>
 
     <div class="section-head">
-      <h2>${currentSub.emoji} ${mode === 'id' ? currentSub.idName : currentSub.en}</h2>
+      <h2>${icon(currentSub.icon)} ${mode === 'id' ? currentSub.idName : currentSub.en}</h2>
       <span class="curriculum-chip">${currentSub.chip}</span>
     </div>
 
@@ -296,10 +298,10 @@ function renderHome() {
             </div>
             <div class="unit-actions">
               <button type="button" class="btn btn-soft btn-sm" data-learn="${u.id}">
-                📖 ${mode === 'id' ? UI.home.learn.id : UI.home.learn.en}
+                ${icon('book')} ${mode === 'id' ? UI.home.learn.id : UI.home.learn.en}
               </button>
               <button type="button" class="btn btn-leaf btn-sm" data-play="${u.id}">
-                🎮 ${mode === 'id' ? UI.home.play.id : UI.home.play.en}
+                ${icon('game')} ${mode === 'id' ? UI.home.play.id : UI.home.play.en}
               </button>
             </div>
           </article>`;
@@ -370,7 +372,7 @@ function renderLearn() {
 
   $main.innerHTML = `
     <div class="view-header">
-      <button type="button" class="btn btn-soft btn-sm" id="btn-back-home">← ${mode === 'id' ? 'Kembali' : 'Back'}</button>
+      <button type="button" class="btn btn-soft btn-sm" id="btn-back-home">${icon('arrow-left')} ${mode === 'id' ? 'Kembali' : 'Back'}</button>
       <div class="view-header-title">
         <h2>${u.emoji} ${mode === 'id' ? u.idName : u.en}</h2>
         <small>${t('Mini Lesson', 'Materi Singkat', mode)} ${lessonIdx + 1}/${u.lessons.length}</small>
@@ -390,8 +392,8 @@ function renderLearn() {
       <div class="question-top">
         <div class="question-prompt">${bi(lesson.en, lesson.id, mode)}</div>
         <div class="speak-group">
-          ${mode !== 'id' ? `<button type="button" class="speak-btn" id="speak-en">🔊 EN</button>` : ''}
-          ${mode !== 'en' ? `<button type="button" class="speak-btn id-btn" id="speak-id">🔊 ID</button>` : ''}
+          ${mode !== 'id' ? `<button type="button" class="speak-btn" id="speak-en">${icon('volume')} EN</button>` : ''}
+          ${mode !== 'en' ? `<button type="button" class="speak-btn id-btn" id="speak-id">${icon('volume')} ID</button>` : ''}
         </div>
       </div>
 
@@ -400,17 +402,17 @@ function renderLearn() {
       </div>
 
       <div class="learn-tip">
-        💡 ${mode === 'en' ? lesson.tipEn : mode === 'id' ? lesson.tipId : `${lesson.tipEn} — ${lesson.tipId}`}
+        ${icon('bulb')} ${mode === 'en' ? lesson.tipEn : mode === 'id' ? lesson.tipId : `${lesson.tipEn} — ${lesson.tipId}`}
       </div>
 
       <div class="learn-nav">
         <button type="button" class="btn btn-soft" id="btn-prev-lesson" ${lessonIdx === 0 ? 'disabled' : ''}>
-          ← ${t('Prev', 'Sebelumnya', mode)}
+          ${icon('arrow-left')} ${t('Prev', 'Sebelumnya', mode)}
         </button>
         ${
           lessonIdx < u.lessons.length - 1
-            ? `<button type="button" class="btn btn-sky" id="btn-next-lesson">${t('Next', 'Lanjut', mode)} →</button>`
-            : `<button type="button" class="btn btn-leaf" id="btn-start-quiz">🎮 ${t('Try Quiz!', 'Coba Latihan!', mode)}</button>`
+            ? `<button type="button" class="btn btn-sky" id="btn-next-lesson">${t('Next', 'Lanjut', mode)} ${icon('arrow-right')}</button>`
+            : `<button type="button" class="btn btn-leaf" id="btn-start-quiz">${icon('game')} ${t('Try Quiz!', 'Coba Latihan!', mode)}</button>`
         }
       </div>
     </section>
@@ -513,21 +515,21 @@ function renderQuiz() {
   const nm = getChildName();
   const pct = Math.round(((quiz.index + (quiz.answered ? 1 : 0)) / quiz.questions.length) * 100);
   const title = quiz.isDaily
-    ? `⚡ ${t('Daily Warm-Up', 'Pemanasan Harian', mode)}`
+    ? `${icon('zap')} ${t('Daily Warm-Up', 'Pemanasan Harian', mode)}`
     : `${quiz.unit.emoji} ${mode === 'id' ? quiz.unit.idName : quiz.unit.en}`;
   const colsClass = q.cols === 2 || q.options.length === 2 ? '' : q.options.length === 4 ? 'cols-4' : 'cols-3';
 
   $main.innerHTML = `
     <div class="view-header">
-      <button type="button" class="btn btn-soft btn-sm" id="btn-quit-quiz">← ${mode === 'id' ? 'Keluar' : 'Exit'}</button>
+      <button type="button" class="btn btn-soft btn-sm" id="btn-quit-quiz">${icon('arrow-left')} ${mode === 'id' ? 'Keluar' : 'Exit'}</button>
       <div class="view-header-title">
         <h2>${title}</h2>
         <small>${t('Question', 'Soal', mode)} ${quiz.index + 1} / ${quiz.questions.length}</small>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
-        ${quiz.combo >= 2 ? `<span class="combo-pill pop">🔥 ${quiz.combo}×</span>` : ''}
+        ${quiz.combo >= 2 ? `<span class="combo-pill pop">${icon('fire')} ${quiz.combo}×</span>` : ''}
         <div style="font-family:var(--font-display);font-weight:700;color:#8A5A00;background:#FFF3C4;padding:6px 12px;border-radius:999px;">
-          ⭐ ${quiz.correct}
+          ${icon('star', 'ui-icon-sm')} ${quiz.correct}
         </div>
       </div>
     </div>
@@ -547,8 +549,8 @@ function renderQuiz() {
       <div class="question-top">
         <div class="question-prompt">${bi(q.promptEn, q.promptId, mode)}</div>
         <div class="speak-group">
-          ${mode !== 'id' ? `<button type="button" class="speak-btn" id="q-speak-en">🔊 EN</button>` : ''}
-          ${mode !== 'en' ? `<button type="button" class="speak-btn id-btn" id="q-speak-id">🔊 ID</button>` : ''}
+          ${mode !== 'id' ? `<button type="button" class="speak-btn" id="q-speak-en">${icon('volume')} EN</button>` : ''}
+          ${mode !== 'en' ? `<button type="button" class="speak-btn id-btn" id="q-speak-id">${icon('volume')} ID</button>` : ''}
         </div>
       </div>
 
@@ -569,7 +571,7 @@ function renderQuiz() {
       <div id="hint-slot">
         ${
           quiz.hintShown
-            ? `<div class="hint-box">💡 <span>${mode === 'en' ? escapeHtml(q.hintEn) : mode === 'id' ? escapeHtml(q.hintId) : `${escapeHtml(q.hintEn)} — ${escapeHtml(q.hintId)}`}</span></div>`
+            ? `<div class="hint-box">${icon('bulb')} <span>${mode === 'en' ? escapeHtml(q.hintEn) : mode === 'id' ? escapeHtml(q.hintId) : `${escapeHtml(q.hintEn)} — ${escapeHtml(q.hintId)}`}</span></div>`
             : ''
         }
       </div>
@@ -578,7 +580,7 @@ function renderQuiz() {
 
       <div class="quiz-footer-tools">
         <button type="button" class="btn btn-soft btn-sm" id="btn-hint" ${quiz.answered ? 'disabled' : ''}>
-          💡 ${t(UI.quiz.hint.en, UI.quiz.hint.id, mode)}
+          ${icon('bulb')} ${t(UI.quiz.hint.en, UI.quiz.hint.id, mode)}
         </button>
         <span style="font-size:0.82rem;font-weight:800;color:var(--ink-muted);">
           ${t('Take your time!', 'Tidak usah buru-buru!', mode)}
@@ -607,7 +609,7 @@ function renderQuiz() {
     playSfx('tap', state.settings.sound);
     quiz.hintShown = true;
     document.getElementById('hint-slot').innerHTML = `
-      <div class="hint-box">💡 <span>${
+      <div class="hint-box">${icon('bulb')} <span>${
         mode === 'en'
           ? escapeHtml(q.hintEn)
           : mode === 'id'
@@ -664,7 +666,7 @@ function renderQuiz() {
           <div class="feedback-banner ok pop">
             <div class="feedback-msg">${bi(praiseEn, praiseId, mode)}</div>
             <button type="button" class="btn btn-leaf" id="btn-next-q">
-              ${isLast ? t(UI.quiz.finish.en, UI.quiz.finish.id, mode) : `${t(UI.quiz.next.en, UI.quiz.next.id, mode)} →`}
+              ${isLast ? t(UI.quiz.finish.en, UI.quiz.finish.id, mode) : `${t(UI.quiz.next.en, UI.quiz.next.id, mode)} ${icon('arrow-right')}`}
             </button>
           </div>`;
         document.getElementById('btn-next-q').addEventListener('click', advanceQuiz);
@@ -686,7 +688,7 @@ function renderQuiz() {
 
         quiz.hintShown = true;
         document.getElementById('hint-slot').innerHTML = `
-          <div class="hint-box">💡 <span>${
+          <div class="hint-box">${icon('bulb')} <span>${
             mode === 'en'
               ? escapeHtml(q.hintEn)
               : mode === 'id'
@@ -743,7 +745,8 @@ function renderResult() {
     <section class="result-card">
       <div style="width:96px;height:96px;margin:0 auto;">${activeBuddySvg('cheer')}</div>
       <h1 style="font-family:var(--font-display);font-size:1.9rem;margin:8px 0 4px;">
-        ${r.earnedStars === 3 ? t('Superstar! 🎉', 'Luar Biasa! 🎉', mode) : r.earnedStars === 2 ? t('Great Work! 👏', 'Kerja Bagus! 👏', mode) : t('Nice Try! 💪', 'Usaha Hebat! 💪', mode)}
+        ${r.earnedStars === 3 ? t('Superstar!', 'Luar Biasa!', mode) : r.earnedStars === 2 ? t('Great Work!', 'Kerja Bagus!', mode) : t('Nice Try!', 'Usaha Hebat!', mode)}
+        ${icon(r.earnedStars === 3 ? 'party' : r.earnedStars === 2 ? 'clap' : 'thumbs-up')}
       </h1>
       <div class="result-stars">${renderStars(r.earnedStars)}</div>
       <div class="result-score">${r.correct} / ${r.total} ${t('first-try correct', 'benar di percobaan pertama', mode)}</div>
@@ -751,15 +754,15 @@ function renderResult() {
       ${
         newBadgeObjs.length
           ? `<div class="learn-tip" style="background:#FFF6D6;border-color:#F7CE68;color:#7A5400;">
-              🏆 <strong>${t('New Sticker Unlocked!', 'Stiker Baru Terbuka!', mode)}</strong><br/>
+              ${icon('trophy')} <strong>${t('New Sticker Unlocked!', 'Stiker Baru Terbuka!', mode)}</strong><br/>
               ${newBadgeObjs.map((b) => `${b.emoji} ${mode === 'id' ? b.id_name : b.en}`).join(' • ')}
             </div>`
           : ''
       }
 
       <div class="result-actions">
-        <button type="button" class="btn btn-soft" id="res-home">🗺️ ${t('Worlds', 'Dunia', mode)}</button>
-        <button type="button" class="btn btn-primary" id="res-replay">🔄 ${t('Play Again', 'Main Lagi', mode)}</button>
+        <button type="button" class="btn btn-soft" id="res-home">${icon('map')} ${t('Worlds', 'Dunia', mode)}</button>
+        <button type="button" class="btn btn-primary" id="res-replay">${icon('refresh')} ${t('Play Again', 'Main Lagi', mode)}</button>
       </div>
     </section>
   `;
@@ -786,7 +789,7 @@ function renderStickers() {
             ${t('Collect stars to dress up your buddy!', 'Kumpulkan bintang untuk mendandani teman belajarmu!', mode)}
           </p>
         </div>
-        <button type="button" class="btn btn-soft btn-sm" id="btn-switch-buddy">🔄 ${t('Change Buddy', 'Ganti Buddy', mode)}</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-switch-buddy">${icon('swap')} ${t('Change Buddy', 'Ganti Buddy', mode)}</button>
       </div>
       <div class="wardrobe-grid">
         ${ACCESSORIES.map((acc) => {
@@ -794,16 +797,16 @@ function renderStickers() {
           const active = curAcc === acc.id;
           return `
             <button type="button" class="acc-btn ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-acc="${acc.id}" ${unlocked ? '' : 'disabled'}>
-              <span class="acc-emoji">${unlocked ? acc.emoji : '🔒'}</span>
+              <span class="acc-emoji">${unlocked ? acc.emoji : icon('lock', 'ui-icon-lg')}</span>
               <span>${mode === 'id' ? acc.idName : acc.en}</span>
-              <small>${unlocked ? (active ? t('On', 'Dipakai', mode) : t('Tap', 'Pakai', mode)) : `⭐ ${acc.starsReq}`}</small>
+              <small>${unlocked ? (active ? t('On', 'Dipakai', mode) : t('Tap', 'Pakai', mode)) : `${icon('star', 'ui-icon-sm')} ${acc.starsReq}`}</small>
             </button>`;
         }).join('')}
       </div>
     </section>
 
     <div class="section-head">
-      <h2>🏆 ${t('Sticker Book', 'Buku Stiker', mode)}</h2>
+      <h2>${icon('trophy')} ${t('Sticker Book', 'Buku Stiker', mode)}</h2>
       <span class="curriculum-chip">${state.badges.length} / ${BADGES.length}</span>
     </div>
 
@@ -812,7 +815,7 @@ function renderStickers() {
         const unlocked = state.badges.includes(b.id);
         return `
           <div class="badge-card ${unlocked ? 'pop' : 'locked'}">
-            <div class="badge-emoji">${unlocked ? b.emoji : '🔒'}</div>
+            <div class="badge-emoji">${unlocked ? b.emoji : icon('lock', 'ui-icon-lg')}</div>
             <h3>${mode === 'id' ? b.id_name : b.en}</h3>
             <p>${mode === 'en' ? b.descEn : mode === 'id' ? b.descId : `${b.descEn}`}</p>
           </div>`;
@@ -856,7 +859,7 @@ function renderParent() {
     }
     $main.innerHTML = `
       <section class="play-card parent-gate">
-        <div style="font-size:2.6rem;">🔒</div>
+        <div>${icon('lock', 'ui-icon-xl')}</div>
         <h2 style="font-family:var(--font-display);margin:8px 0 4px;">${t('Parents Only', 'Khusus Orang Tua', mode)}</h2>
         <p style="color:var(--ink-soft);font-weight:700;">
           ${t('Please solve this question to open the dashboard:', 'Silakan jawab soal berikut untuk membuka laporan belajar:', mode)}
@@ -895,7 +898,7 @@ function renderParent() {
 
   $main.innerHTML = `
     <div class="section-head">
-      <h2>👨‍👩‍👧 ${t('Parent Corner', 'Sudut Orang Tua', mode)}</h2>
+      <h2>${icon('users')} ${t('Parent Corner', 'Sudut Orang Tua', mode)}</h2>
       <span class="curriculum-chip">Cambridge • Singapore • UK Phonics • IB PYP</span>
     </div>
 
@@ -904,21 +907,21 @@ function renderParent() {
       <div class="kpi-row">
         <div class="kpi-box"><div class="kpi-val">${state.totalSessions}</div><div class="kpi-lbl">${t('Sessions', 'Sesi', mode)}</div></div>
         <div class="kpi-box"><div class="kpi-val">${acc}%</div><div class="kpi-lbl">${t('First-Try Acc.', 'Akurasi', mode)}</div></div>
-        <div class="kpi-box"><div class="kpi-val">⭐ ${state.totalStars}</div><div class="kpi-lbl">${t('Stars', 'Bintang', mode)}</div></div>
-        <div class="kpi-box"><div class="kpi-val">🔥 ${state.streak}</div><div class="kpi-lbl">${t('Day Streak', 'Hari Beruntun', mode)}</div></div>
+        <div class="kpi-box"><div class="kpi-val">${icon('star', 'ui-icon-sm')} ${state.totalStars}</div><div class="kpi-lbl">${t('Stars', 'Bintang', mode)}</div></div>
+        <div class="kpi-box"><div class="kpi-val">${icon('fire')} ${state.streak}</div><div class="kpi-lbl">${t('Day Streak', 'Hari Beruntun', mode)}</div></div>
       </div>
 
       <section id="family" class="learn-tip"></section>
       <div class="parent-note">
         ${
           weakest
-            ? `💡 <strong>Saran Pendampingan:</strong> Topik <em>${weakest.u.idName} (${weakest.u.en})</em> saat ini akurasinya ${weakest.pct}%. Coba ulangi kartu <strong>Belajar</strong> bersama anak dengan benda nyata di rumah.`
-            : `💡 <strong>Tip Pendampingan:</strong> Mulai dari 1 sesi Pemanasan Harian (5 soal campuran Math, English & Science) setiap hari. Gunakan mode <strong>EN/ID</strong> agar anak terbiasa mendengar istilah Cambridge sambil memahami maknanya.`
+            ? `${icon('bulb')} <strong>Saran Pendampingan:</strong> Topik <em>${weakest.u.idName} (${weakest.u.en})</em> saat ini akurasinya ${weakest.pct}%. Coba ulangi kartu <strong>Belajar</strong> bersama anak dengan benda nyata di rumah.`
+            : `${icon('bulb')} <strong>Tip Pendampingan:</strong> Mulai dari 1 sesi Pemanasan Harian (5 soal campuran Math, English & Science) setiap hari. Gunakan mode <strong>EN/ID</strong> agar anak terbiasa mendengar istilah Cambridge sambil memahami maknanya.`
         }
       </div>
 
       ${SUBJECTS.map((sub) => `
-        <h3 class="parent-subject-head">${sub.emoji} ${sub.en} <span style="color:var(--ink-muted);font-size:0.82rem;font-family:var(--font-body);">• ${sub.chip}</span></h3>
+        <h3 class="parent-subject-head">${icon(sub.icon)} ${sub.en} <span style="color:var(--ink-muted);font-size:0.82rem;font-family:var(--font-body);">• ${sub.chip}</span></h3>
         <div class="parent-topic-list">
           ${sub.units.map((u) => {
             const s = state.units[u.id] || { stars: 0, correct: 0, answered: 0, sessions: 0 };
@@ -936,8 +939,8 @@ function renderParent() {
       `).join('')}
 
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px;padding-top:16px;border-top:2px solid var(--border);">
-        <button type="button" class="btn btn-soft btn-sm" id="btn-edit-profile">✏️ ${t('Edit Profile', 'Ubah Profil', mode)}</button>
-        <button type="button" class="btn btn-coral btn-sm" id="btn-reset">🗑️ ${t('Reset Progress', 'Ulang Progres', mode)}</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-edit-profile">${icon('edit')} ${t('Edit Profile', 'Ubah Profil', mode)}</button>
+        <button type="button" class="btn btn-coral btn-sm" id="btn-reset">${icon('trash')} ${t('Reset Progress', 'Ulang Progres', mode)}</button>
       </div>
     </section>
   `;
@@ -1010,8 +1013,8 @@ function openVoiceModal() {
   backdrop.innerHTML = `
     <div class="modal-card" role="dialog" aria-modal="true" aria-label="Voice settings">
       <div class="modal-head">
-        <h3>🎙️ ${t('Voice & Name', 'Suara & Nama', mode)}</h3>
-        <button type="button" class="icon-btn" id="close-voice-modal" aria-label="Close">✕</button>
+        <h3>${icon('mic')} ${t('Voice & Name', 'Suara & Nama', mode)}</h3>
+        <button type="button" class="icon-btn" id="close-voice-modal" aria-label="Close">${icon('close')}</button>
       </div>
 
       <div class="field-group">
@@ -1038,9 +1041,9 @@ function openVoiceModal() {
       <div class="field-group">
         <label>${t('Speaking Speed', 'Kecepatan Bicara', mode)}</label>
         <div class="speed-pills">
-          <button type="button" class="speed-pill ${curRate <= 0.88 ? 'active' : ''}" data-rate="0.86">🐢 Pelan</button>
-          <button type="button" class="speed-pill ${curRate > 0.88 && curRate < 1.02 ? 'active' : ''}" data-rate="0.96">😊 Pas</button>
-          <button type="button" class="speed-pill ${curRate >= 1.02 ? 'active' : ''}" data-rate="1.05">🚀 Ceria</button>
+          <button type="button" class="speed-pill ${curRate <= 0.88 ? 'active' : ''}" data-rate="0.86">${icon('turtle')} Pelan</button>
+          <button type="button" class="speed-pill ${curRate > 0.88 && curRate < 1.02 ? 'active' : ''}" data-rate="0.96">${icon('smile')} Pas</button>
+          <button type="button" class="speed-pill ${curRate >= 1.02 ? 'active' : ''}" data-rate="1.05">${icon('rocket')} Ceria</button>
         </div>
       </div>
 
@@ -1055,9 +1058,9 @@ function openVoiceModal() {
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
-        <button type="button" class="btn btn-soft btn-sm" id="vm-test-id" style="flex:1;">🔊 Tes ID</button>
-        <button type="button" class="btn btn-soft btn-sm" id="vm-test-en" style="flex:1;">🔊 Test EN</button>
-        <button type="button" class="btn btn-leaf btn-sm" id="vm-save" style="flex:1.2;">💾 ${t('Save', 'Simpan', mode)}</button>
+        <button type="button" class="btn btn-soft btn-sm" id="vm-test-id" style="flex:1;">${icon('volume')} Tes ID</button>
+        <button type="button" class="btn btn-soft btn-sm" id="vm-test-en" style="flex:1;">${icon('volume')} Test EN</button>
+        <button type="button" class="btn btn-leaf btn-sm" id="vm-save" style="flex:1.2;">${icon('save')} ${t('Save', 'Simpan', mode)}</button>
       </div>
       <p style="font-size:0.75rem;color:var(--ink-muted);margin:12px 0 0;line-height:1.35;">
         ${t('The cheerful Sunny voice pack plays by default. Record family voice in Parents → Family Voice Studio to override it with your own voice. The robot voice only plays if you allow it above.', 'Paket suara Sunny yang ceria berbunyi secara bawaan. Rekam suara keluarga di Orang Tua → Studio Rekam Suara Keluarga untuk menimpanya dengan suara Ayah/Bunda sendiri. Suara robot hanya berbunyi bila izin di atas dinyalakan.', mode)}
@@ -1148,7 +1151,7 @@ function openVoiceModal() {
     state.settings.autoSpeakMigrated = true;
     saveState(state);
     playSfx('correct', state.settings.sound);
-    showToast(nm ? `Saved! Hi, ${nm}! ☀️` : 'Voice settings saved!');
+    showToast(nm ? `Saved! Hi, ${nm}!` : 'Voice settings saved!');
     close();
     if (view !== 'quiz' || !quiz.answered) render();
   });

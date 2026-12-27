@@ -1,0 +1,26 @@
+Hugeicons Stroke Rounded icons used in SunnyMath (assets/icons.svg)
+Source: @hugeicons/core-free-icons@4.5.1 (https://hugeicons.com), free Stroke Rounded set.
+Icons: mic=Mic01, volume=VolumeHigh, volume-off=VolumeOff, star=Star, fire=Fire, map=Maps, trophy=Champion, users=UserGroup, math=Abacus, english=BookOpen01, science=Microscope, zap=Flash, book=Book02, game=GameController01, bulb=Idea01, lock=SquareLock01, refresh=RefreshCw, swap=Exchange01, edit=PencilEdit01, trash=Delete02, close=Cancel01, turtle=Turtle, smile=Smile, rocket=Rocket, save=FloppyDisk, arrow-left=ArrowLeft01, arrow-right=ArrowRight01, check=Tick02, download=Download01, upload=Upload01, play=Play, record=Record, stop=Stop, party=PartyPopper, clap=Clapping01, thumbs-up=ThumbsUp
+Modification: stroke width 1.5 -> 2 for child readability; bundled as an SVG sprite.
+
+MIT License
+
+Copyright (c) 2025 Hugeicons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -4,6 +4,7 @@ import { mascotSvg, reactCharacter, renderBuddySvg } from './components.js';
 import { canListen, listenOnce, stopSpeaking } from './audio.js';
 import { playSunny } from './voicepack.js';
 import { lines } from './lines.js';
+import { icon } from './icons.js';
 
 const genders = ['boy', 'girl'];
 const genderLabels = { boy: ['Boy','Laki-laki'], girl: ['Girl','Perempuan'] };
@@ -88,7 +89,7 @@ export function createIntro(state, editing = false) {
     const choice = !!options;
     const optionLabel = v => step === 'gender'
       ? `<span aria-hidden="true">${v === 'girl' ? '👧' : '👦'}</span>${bi(...genderLabels[v], mode)}` : v;
-    const replay = l => `<button type="button" class="speak-btn ${l === 'id' ? 'id-btn' : ''}" data-replay="${l}">🔊 ${l === 'id' ? 'Dengar' : 'Listen'}</button>`;
+    const replay = l => `<button type="button" class="speak-btn ${l === 'id' ? 'id-btn' : ''}" data-replay="${l}">${icon('volume')} ${l === 'id' ? 'Dengar' : 'Listen'}</button>`;
     root.innerHTML = `<form class="welcome-card intro" novalidate>
       <div class="intro-progress">${text('Step','Langkah')} ${index + 1} / ${steps.length}
         <progress value="${index + 1}" max="${steps.length}"></progress></div>
@@ -100,7 +101,7 @@ export function createIntro(state, editing = false) {
       ${step === 'name' ? `<div class="name-input-wrap"><div class="name-row">
         <input id="kid-name" aria-labelledby="intro-question" aria-describedby="intro-error" class="text-input" maxlength="20" required autocomplete="off" placeholder="${text('Nickname','Nama panggilan')}" value="${escapeHtml(draft.name || '')}">
         </div>
-        <button type="button" class="mic-btn" id="btn-mic-name" aria-describedby="mic-status" ${canListen() ? '' : 'disabled'}>🎤 ${text('Say your name','Sebutkan nama')}</button>
+        <button type="button" class="mic-btn" id="btn-mic-name" aria-describedby="mic-status" ${canListen() ? '' : 'disabled'}>${icon('mic')} ${text('Say your name','Sebutkan nama')}</button>
         <div id="mic-status" role="status" aria-live="polite"></div>
         <div class="name-hello" id="name-preview" aria-live="polite"></div>
       </div>` : ''}
@@ -109,8 +110,8 @@ export function createIntro(state, editing = false) {
         <div class="avatar-picker">${BUDDIES.map(b => `<button type="button" class="avatar-option" data-avatar="${b.id}" aria-pressed="${draft.avatar === b.id}">${renderBuddySvg(b.id)}<span>${b.name}</span></button>`).join('')}</div>
         <small id="buddy-intro" aria-live="polite"></small>` : ''}
       <div id="intro-error" role="alert"></div>
-      <div class="intro-nav"><button class="btn btn-soft" type="button" id="intro-back" ${index ? '' : 'disabled'}>← ${text('Back','Kembali')}</button>
-      <button id="btn-start" type="submit" class="btn btn-primary">${last ? text('Start','Mulai') : text('Next','Lanjut')} →</button></div>
+      <div class="intro-nav"><button class="btn btn-soft" type="button" id="intro-back" ${index ? '' : 'disabled'}>${icon('arrow-left')} ${text('Back','Kembali')}</button>
+      <button id="btn-start" type="submit" class="btn btn-primary">${last ? text('Start','Mulai') : text('Next','Lanjut')} ${icon('arrow-right')}</button></div>
     </form>`;
     const $ = sel => root.querySelector(sel);
     const input = $('#kid-name');
@@ -119,14 +120,14 @@ export function createIntro(state, editing = false) {
     const title = $('#intro-question');
     title.focus({preventScroll:true});
     const next = $('#btn-start');
-    const nextLabel = next.textContent;
+    const nextLabel = next.innerHTML;
     let blocked = false;
     let triedGesture = false;
     function say(l = lang) {
       if (signal.aborted || !state.settings.sound) return;
       if (blocked) triedGesture = true;
       blocked = false;
-      next.textContent = nextLabel;
+      next.innerHTML = nextLabel;
       status.textContent = '';
       if (recognition) {
         stopListening();
@@ -137,8 +138,8 @@ export function createIntro(state, editing = false) {
       playSunny(`intro-${step}-${l}`, err => {
         if (signal.aborted) return;
         blocked = err?.name === 'NotAllowedError';
-        if (blocked && step === 'hello' && !triedGesture) next.textContent = `🔊 ${text('Meet Sunny', 'Kenalan dulu')}`;
-        status.textContent = blocked ? text('Tap 🔊 to listen.', 'Ketuk 🔊 untuk mendengar.') : text('Audio unavailable.', 'Audio belum tersedia.');
+        if (blocked && step === 'hello' && !triedGesture) next.innerHTML = `${icon('volume')} ${text('Meet Sunny', 'Kenalan dulu')}`;
+        status.textContent = blocked ? text('Tap the speaker button to listen.', 'Ketuk tombol speaker untuk mendengar.') : text('Audio unavailable.', 'Audio belum tersedia.');
       });
     }
     repeat = say;
@@ -155,7 +156,7 @@ export function createIntro(state, editing = false) {
     function resetMic() {
       mic.disabled = !canListen();
       mic.classList.remove('listening');
-      mic.textContent = `🎤 ${text('Say your name','Sebutkan nama')}`;
+      mic.innerHTML = `${icon('mic')} ${text('Say your name','Sebutkan nama')}`;
     }
     if (input) {
       const hint = () => text(...(canListen() ? ['Type your name or tap the microphone.', 'Ketik namamu atau tekan mikrofon.'] : micMessages.unsupported));
@@ -187,7 +188,7 @@ export function createIntro(state, editing = false) {
         blocked = false;
         status.textContent = error.textContent = '';
         mic.classList.add('listening');
-        mic.textContent = `⏹ ${text('Stop listening','Berhenti mendengarkan')}`;
+        mic.innerHTML = `${icon('stop')} ${text('Stop listening','Berhenti mendengarkan')}`;
         const listening = text('Listening… say your name.', 'Mendengarkan… sebutkan namamu.');
         micStatus.textContent = listening;
         recognition = listenOnce({

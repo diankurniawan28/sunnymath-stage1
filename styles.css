@@ -2261,3 +2261,24 @@ button:focus-visible, input:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .character-3d > img, .character-3d > svg, .character-3d::after { animation:none !important; }
 }
+
+/* Decorative Hugeicons; keep touch targets independent of glyph size. */
+.ui-icon {
+  display:inline-block; vertical-align:-.28em; flex:none; pointer-events:none;
+  width:1.35em; height:1.35em; min-width:22px; min-height:22px;
+  fill:none; color:currentColor;
+}
+.ui-icon-sm { width:20px; height:20px; min-width:20px; min-height:20px; }
+.ui-icon-lg, .st-icon .ui-icon { width:30px; height:30px; }
+.ui-icon-xl { width:44px; height:44px; }
+.icon-btn { width:40px; height:40px; min-width:40px; min-height:40px; }
+.icon-btn .ui-icon { width:24px; height:24px; }
+.nav-icon { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; }
+.nav-icon .ui-icon { width:26px; height:26px; }
+.badge-emoji .ui-icon, .acc-emoji .ui-icon { width:32px; height:32px; }
+.ui-icon use[href$="#icon-star"] { color:#E8A100; }
+.ui-icon use[href$="#icon-fire"] { color:#E85D2A; }
+.speed-pill, .mic-btn, .speech-bubble { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.mic-btn { display:flex; width:100%; min-height:54px; padding:10px 16px; margin-top:10px; }
+.unit-stars .ui-icon { width:24px; height:24px; }
+.result-stars .ui-icon { width:44px; height:44px; }

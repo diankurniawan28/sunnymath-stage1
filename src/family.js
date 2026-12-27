@@ -3,6 +3,7 @@
 // localStorage lama) dan tidak pernah diunggah ke mana pun.
 
 import { beginCharacterSpeech, stopCharacterSpeech } from './components.js';
+import { icon } from './icons.js';
 
 export const FAMILY_CLIPS = [
   { id: 'hello', group: 'Sapaan', label: 'Sapaan pembuka', script: 'Halo [Nama]! Yuk belajar sambil bermain!' },
@@ -266,7 +267,7 @@ export function recorder(panel, en, silence, childName = '') {
 
   panel.replaceChildren();
   const title = document.createElement('h3');
-  title.textContent = `🎙️ ${text('Family Voice Studio', 'Studio Rekam Suara Keluarga')}`;
+  title.innerHTML = `${icon('mic')} ${text('Family Voice Studio', 'Studio Rekam Suara Keluarga')}`;
   const intro = document.createElement('p');
   intro.textContent = text(
     'The cheerful Sunny voice pack is already active. Record these short lines in your own voice to override it — your recordings become the voice your child hears. Clips stay on this device only.',
@@ -303,13 +304,13 @@ export function recorder(panel, en, silence, childName = '') {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = cls;
-    b.textContent = label;
+    b.innerHTML = label; // Only internal button text and decorative SVG.
     b.onclick = () => { silence?.(); action(b); };
     return b;
   }
 
   // Ekspor / impor paket rekaman antar perangkat.
-  const exportBtn = makeButton(text('⬇ Export pack', '⬇ Ekspor paket'), async () => {
+  const exportBtn = makeButton(`${icon('download')} ${text('Export pack', 'Ekspor paket')}`, async () => {
     try {
       const pack = await exportPack();
       if (!Object.keys(pack.clips).length) {
@@ -343,7 +344,7 @@ export function recorder(panel, en, silence, childName = '') {
       status.textContent = text('That file is not a SunnyMath voice pack.', 'File itu bukan paket rekaman SunnyMath.');
     }
   };
-  const importBtn = makeButton(text('⬆ Import pack', '⬆ Impor paket'), () => importInput.click());
+  const importBtn = makeButton(`${icon('upload')} ${text('Import pack', 'Impor paket')}`, () => importInput.click());
   tools.append(exportBtn, importBtn, importInput);
 
   function draw() {
@@ -366,7 +367,8 @@ export function recorder(panel, en, silence, childName = '') {
       const info = document.createElement('div');
       info.className = 'clip-info';
       const label = document.createElement('strong');
-      label.textContent = `${has ? '✅ ' : ''}${clip.label}`;
+      if (has) label.innerHTML = icon('check', 'ui-icon-sm') + ' ';
+      label.append(clip.label);
       const script = document.createElement('span');
       script.className = 'clip-script';
       script.textContent = `“${scriptFor(clip)}”`;
@@ -374,18 +376,18 @@ export function recorder(panel, en, silence, childName = '') {
       row.append(info);
       if (supported) {
         row.append(makeButton(
-          has ? text('Re-record', 'Rekam ulang') : text('● Record', '● Rekam'),
+          has ? `${icon('refresh')} ${text('Re-record', 'Rekam ulang')}` : `${icon('record')} ${text('Record', 'Rekam')}`,
           (b) => capture(clip.id, b),
           has ? 'btn btn-soft btn-sm' : 'btn btn-coral btn-sm'
         ));
       }
       if (has) {
-        row.append(makeButton(text('▶ Listen', '▶ Dengar'), () => {
+        row.append(makeButton(`${icon('play')} ${text('Listen', 'Dengar')}`, () => {
           playFamily(clip.id, () => {
             status.textContent = text('Cannot play this clip on this device.', 'Klip ini gagal diputar di perangkat ini.');
           });
         }));
-        row.append(makeButton(text('Delete', 'Hapus'), async () => {
+        row.append(makeButton(`${icon('trash')} ${text('Delete', 'Hapus')}`,  async () => {
           await deleteClip(clip.id);
           status.textContent = text('Clip deleted.', 'Klip dihapus.');
           draw();
@@ -454,7 +456,7 @@ export function recorder(panel, en, silence, childName = '') {
       button.onclick = stop;
       const tick = () => {
         const left = Math.max(0, Math.ceil((MAX_MS - (Date.now() - started)) / 1000));
-        button.textContent = text(`■ Stop (${left}s)`, `■ Berhenti (${left} dtk)`);
+        button.innerHTML = icon('stop') + ' ' + text(`Stop (${left}s)`, `Berhenti (${left} dtk)`);
         status.textContent = text('Recording… read the line warmly.', 'Sedang merekam… baca kalimatnya dengan hangat.');
       };
       tick();
