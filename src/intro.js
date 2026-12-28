@@ -93,7 +93,7 @@ export function createIntro(state, editing = false) {
     root.innerHTML = `<form class="welcome-card intro" novalidate>
       <div class="intro-progress">${text('Step','Langkah')} ${index + 1} / ${steps.length}
         <progress value="${index + 1}" max="${steps.length}"></progress></div>
-      <div aria-hidden="true">${mascotSvg(step === 'hello' || step === 'ready' ? 'cheer' : 'happy')}</div>
+      <button type="button" class="mascot-btn intro-sunny" id="intro-sunny" aria-label="${text('Tap Sunny to hear the greeting','Ketuk Sunny untuk mendengar sapaan')}">${mascotSvg(step === 'hello' || step === 'ready' ? 'cheer' : 'happy')}</button>
       ${validName(draft.name) && !['hello','name'].includes(step) ? `<div class="name-hello">${nameGreeting(draft.name, mode)}</div>` : ''}
       <h1 id="intro-question" tabindex="-1" class="welcome-title">${bi(prompt.en, prompt.id, mode)}</h1>
       <div class="speak-group">${mode !== 'en' ? replay('id') : ''}${mode !== 'id' ? replay('en') : ''}</div>
@@ -147,6 +147,8 @@ export function createIntro(state, editing = false) {
       b.disabled = !state.settings.sound;
       b.onclick = () => say(b.dataset.replay);
     });
+    const sunnyBtn = $('#intro-sunny');
+    if (sunnyBtn) sunnyBtn.onclick = () => { reactCharacter(sunnyBtn, 'happy'); say(); };
     // A blocked first greeting turns the main action into an explicit play button once.
     document.addEventListener('click', e => {
       if (blocked && !e.target.closest('button')) say();
